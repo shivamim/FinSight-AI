@@ -79,7 +79,7 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
     let ro: ResizeObserver
 
     const colors = isDark
-      ? { bg: '#0f172a', text: '#94a3b8', grid: '#1e293b', border: '#1e293b' }
+      ? { bg: '#101920', text: '#94a3b8', grid: '#23333e', border: '#23333e' }
       : { bg: '#ffffff', text: '#475569', grid: '#e2e8f0', border: '#cbd5e1' }
 
     const initChart = () => {
@@ -184,7 +184,7 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
 
     // ── Forecast close price line ──────────────────────────────────────────
     const forecastSeries = chart.addLineSeries({
-      color:     '#818cf8',
+      color:     '#50d6b5',
       lineWidth: 2,
       lineStyle: LineStyle.Dashed,
       title:     `${algoLabel} Forecast`,
@@ -301,7 +301,7 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
           </span>
           {forecast.length > 0 && (
             <span className="flex items-center gap-1.5">
-              <span className="w-6 h-0.5 bg-indigo-400 inline-block border-dashed border" /> {algoLabel}
+              <span className="w-6 h-0.5 bg-teal-400 inline-block border-dashed border" /> {algoLabel}
             </span>
           )}
           {hasData && (
@@ -313,8 +313,8 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
                   aria-pressed={showVolume}
                   className={`p-1 rounded transition hover:bg-slate-100 dark:hover:bg-slate-800 ${
                     showVolume
-                      ? 'text-indigo-600 dark:text-indigo-400'
-                      : 'hover:text-indigo-500 dark:hover:text-indigo-400'
+                      ? 'text-teal-600 dark:text-teal-400'
+                      : 'hover:text-teal-500 dark:hover:text-teal-400'
                   }`}
                 >
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -323,14 +323,14 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
               <button
                 onClick={handleFit}
                 title="Fit chart to screen"
-                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-500 dark:hover:text-indigo-400 transition"
+                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-teal-500 dark:hover:text-teal-400 transition"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={handleExportPng}
                 title="Export chart as PNG"
-                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-500 dark:hover:text-indigo-400 transition"
+                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-teal-500 dark:hover:text-teal-400 transition"
               >
                 <Download className="w-3.5 h-3.5" />
               </button>
@@ -349,7 +349,7 @@ export default function ForecastChart({ historical, forecast, algoLabel }: Props
               <span>L <span className="text-red-600 dark:text-red-400">{hover.low.toFixed(2)}</span></span>
               <span>C <span className="font-semibold text-slate-900 dark:text-white">{hover.close.toFixed(2)}</span></span>
               {hover.volume != null && (
-                <span>V <span className="text-indigo-600 dark:text-indigo-400">{formatVolume(hover.volume)}</span></span>
+                <span>V <span className="text-teal-600 dark:text-teal-400">{formatVolume(hover.volume)}</span></span>
               )}
             </>
           ) : (

@@ -25,7 +25,7 @@ FinSight AI is an open-source stock market research platform focused on equities
 
 Select a stock, choose a prediction model and generate estimates of its high, low and closing prices for the next five trading days. Compare all four neural networks using their reported RMSE metrics, explore candlestick patterns and review model-generated trading signals.
 
-The platform includes both a browser-based dashboard and a command-line interface. It builds on an MIT-licensed forecasting codebase, with a redesigned user experience and cloud deployment planned.
+The platform includes both a browser-based dashboard and a command-line interface. It builds on an MIT-licensed forecasting codebase, with a redesigned research terminal and cloud deployment planned.
 
 ## Features
 
@@ -245,14 +245,15 @@ FinSight-AI/
 - [x] Import the existing four-model forecasting engine and baseline application
 - [x] Establish FinSight AI documentation and repository branding
 - [ ] Verify the baseline application and all existing forecasting workflows
-- [ ] Redesign the interface as a responsive financial research dashboard
-- [ ] Prepare the frontend for deployment on Vercel
-- [ ] Configure the FastAPI backend for deployment on Render
+- [x] Redesign the interface as a responsive financial research dashboard
+- [x] Add a deterministic research desk for model, market and risk interpretation
+- [x] Add Vercel build configuration and API URL environment support
+- [x] Add Render-compatible Dockerfile and configurable CORS
 - [ ] Assess persistent model storage with Supabase if required
 - [ ] Add production safeguards for forecast jobs and cache-management endpoints
 - [ ] Validate model outputs and functionality after the redesign
 
-Cloud deployment and the redesigned interface are planned, not yet released. The existing forecasting algorithms and model functionality will be preserved.
+The redesigned interface is committed; cloud deployment and build verification remain pending. See [deployment guide](DEPLOYMENT.md). The existing forecasting algorithms and model functionality will be preserved.
 
 ## Research Limitations
 

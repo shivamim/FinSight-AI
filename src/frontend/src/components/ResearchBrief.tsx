@@ -7,7 +7,8 @@ export default function ResearchBrief({ result, analysis }: Props) {
   const single = result && !all ? result as SingleForecastResult : null
   const days = all ? all.algo_forecasts[all.best_algo] ?? [] : single?.forecast ?? []
   const history = result?.historical ?? analysis?.historical ?? []
-  const last = [...history].sort((a,b)=>a.date.localeCompare(b.date))[history.length - 1]
+  const sorted = history.filter(x=>Number.isFinite(x.close)).slice().sort((a,b)=>a.date.localeCompare(b.date))
+  const last = sorted[sorted.length - 1]
   const final = days[days.length-1]
   const change = last && final && last.close > 0 ? (final.close / last.close - 1) * 100 : NaN
   const regime = result?.regime ?? analysis?.regime

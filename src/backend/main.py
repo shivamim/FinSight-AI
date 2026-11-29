@@ -1,5 +1,5 @@
 """
-NSE-Neuron FastAPI Backend
+FinSight AI FastAPI Backend
 Entry point — run with: uvicorn src.backend.main:app --reload --port 8000
 """
 import sys
@@ -16,14 +16,14 @@ from src.backend.routers import forecast, analysis, data, cache
 
 
 app = FastAPI(
-    title="NSE-Neuron API",
+    title="FinSight AI API",
     description="Deep Learning Stock Forecasting API for NSE India",
     version="1.0.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[origin.strip().rstrip("/") for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -37,7 +37,7 @@ app.include_router(cache.router,    prefix="/api", tags=["Model Cache"])
 
 @app.get("/")
 def root():
-    return {"message": "NSE-Neuron API is running 🚀", "docs": "/docs"}
+    return {"message": "FinSight AI API is running 🚀", "docs": "/docs"}
 
 
 @app.get("/health")

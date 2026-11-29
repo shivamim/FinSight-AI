@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import ResearchBrief from '../components/ResearchBrief'
+import MarketSnapshot from '../components/MarketSnapshot'
 import { startForecast, fetchRegimeAnalysis, deleteCachedModels } from '../api/client'
 import { useJob } from '../hooks/useJob'
 import { useRecentSymbols } from '../hooks/useRecentSymbols'
@@ -104,7 +105,9 @@ export default function Home() {
   }
 
   const handleRegime = async () => {
-    if (!symbol.trim()) { toast.error('Please select a symbol first'); return }
+    if (requestLock.current || isRunning || regimeLoading) return
+    requestLock.current = true
+    if (!symbol.trim()) { requestLock.current = false; toast.error('Please select a symbol first'); return }
     setRegimeLoading(true)
     setRegimeResult(null)
     setJobId(null)          // clear any previous forecast so charts don't conflict
@@ -115,7 +118,7 @@ export default function Home() {
       toast.success('Regime analysis complete')
     } catch (e: any) {
       toast.error(e?.response?.data?.detail ?? 'Regime analysis failed')
-    } finally { setRegimeLoading(false) }
+    } finally { requestLock.current = false; setRegimeLoading(false) }
   }
 
   const handleClearCache = () => {
@@ -214,7 +217,7 @@ export default function Home() {
             </div>
           )}
 
-          <AlgorithmSelector value={algorithm} onChange={handleAlgorithmChange} />
+          <AlgorithmSelector value={algorithm} onChange={handleAlgorithmChange} disabled={isRunning || regimeLoading} />
 
           {/* Force retrain toggle */}
           <label className="flex items-start gap-2.5 cursor-pointer select-none group">
@@ -325,7 +328,7 @@ export default function Home() {
           <div className="fs-result-header mb-4 flex items-center justify-between gap-4 flex-wrap">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {result?.company_name ?? regimeResult?.company_name}{' '}
-              <span className="text-slate-500 font-mono text-base">({symbol})</span>
+              <span className="text-slate-500 font-mono text-base">({result?.symbol ?? regimeResult?.symbol})</span>
             </h2>
             {isDone && result && (
               <CacheBadge
@@ -336,6 +339,8 @@ export default function Home() {
             )}
           </div>
         )}
+
+        {(result || regimeResult) && !isRunning && !regimeLoading && <MarketSnapshot result={result} analysis={regimeResult} />}
 
         {/* Tabs */}
         {(result || regimeResult) && (
@@ -459,7 +464,7 @@ export default function Home() {
         )}
 
         {/* ── Welcome / empty state ──────────────────────────────────────── */}
-        {!job && !regimeResult && !regimeLoading && (
+        {!jobId && !starting && !job && !regimeResult && !regimeLoading && (
           <div className="fs-empty">
             <div className="fs-empty-top"><div className="fs-eyebrow"><span className="fs-dot"/> FORECAST WORKSPACE</div><span className="fs-chip">AWAITING INSTRUMENT</span></div>
             <div className="fs-empty-art" aria-hidden="true">
