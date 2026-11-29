@@ -21,7 +21,7 @@ const STYLES: Record<CacheStatus, { icon: LucideIcon; cls: string; title: string
   },
   miss: {
     icon: RefreshCw,
-    cls:  'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400',
+    cls:  'bg-teal-500/10 border-teal-500/30 text-teal-600 dark:text-teal-400',
     title: 'Trained',
   },
 }

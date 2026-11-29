@@ -1,8 +1,8 @@
 @echo off
-title NSE-Neuron Launcher
+title FinSight AI Launcher
 
 echo ============================================================
-echo   NSE-Neuron — Starting Backend + Frontend
+echo   FinSight AI — Starting Backend + Frontend
 echo ============================================================
 echo.
 
@@ -40,10 +40,10 @@ echo ============================================================
 echo.
 
 :: ── Start backend in a new window ──────────────────────────────────────────
-start "NSE-Neuron Backend" cmd /k "cd /d %CD% && uvicorn src.backend.main:app --reload --port 8000 --host 0.0.0.0"
+start "FinSight AI Backend" cmd /k "cd /d %CD% && uvicorn src.backend.main:app --reload --port 8000 --host 0.0.0.0"
 
 :: ── Start frontend in a new window ─────────────────────────────────────────
-start "NSE-Neuron Frontend" cmd /k "cd /d %CD%\src\frontend && npm run dev"
+start "FinSight AI Frontend" cmd /k "cd /d %CD%\src\frontend && npm run dev"
 
 echo Both servers launched in separate windows.
 echo Open http://localhost:5173 in your browser.

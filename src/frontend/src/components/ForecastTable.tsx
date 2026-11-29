@@ -39,13 +39,13 @@ export default function ForecastTable({ forecast, displayName, rmse }: Props) {
         <div className="flex items-center gap-3">
           {rmse !== undefined && (
             <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-              RMSE <span className="text-indigo-500 dark:text-indigo-400">{rmse.toFixed(6)}</span>
+              RMSE <span className="text-teal-500 dark:text-teal-400">{rmse.toFixed(6)}</span>
             </span>
           )}
           <button
             onClick={handleExport}
             title="Export as CSV"
-            className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-500 dark:hover:text-indigo-400 transition text-slate-500 dark:text-slate-400"
+            className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-teal-500 dark:hover:text-teal-400 transition text-slate-500 dark:text-slate-400"
           >
             <Download className="w-3.5 h-3.5" />
           </button>

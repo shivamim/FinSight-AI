@@ -1,5 +1,5 @@
 # ============================================================
-#  NSE-Neuron — One-click launcher (PowerShell)
+#  FinSight AI — One-click launcher (PowerShell)
 #  Usage:  .\start.ps1
 # ============================================================
 
@@ -7,7 +7,7 @@ $Root = $PSScriptRoot
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  NSE-Neuron  |  Backend + Frontend Launcher" -ForegroundColor Cyan
+Write-Host "  FinSight AI  |  Backend + Frontend Launcher" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 

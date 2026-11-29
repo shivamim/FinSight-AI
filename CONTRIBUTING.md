@@ -1,8 +1,8 @@
-# Contributing to NSE-Neuron 🤝
+# Contributing to FinSight AI
 
 <div align="center">
-  <img src="images/nse-neuron-logo.svg" alt="NSE-Neuron Logo" width="350"/>
-  <p><strong>Thank you for your interest in contributing to NSE-Neuron!</strong></p>
+
+  <p><strong>Thank you for your interest in contributing to FinSight AI!</strong></p>
   <p>Whether you're fixing a bug, improving a model, adding a new feature, or improving documentation — every contribution matters. 🙌</p>
 </div>
 
@@ -56,8 +56,8 @@ There are many ways to contribute, regardless of your skill level:
 
 ```bash
 # Fork the repository on GitHub, then:
-git clone https://github.com/<your-username>/NSE-Neuron.git
-cd NSE-Neuron
+git clone https://github.com/<your-username>/FinSight-AI.git
+cd FinSight-AI
 ```
 
 ### 2. Set Up Your Environment
@@ -109,7 +109,7 @@ Go to the original repo on GitHub and open a **Pull Request** against the `main`
 ## 📁 Project Structure
 
 ```
-NSE-Neuron/
+FinSight-AI/
 ├── main.py                  # Entry point
 ├── config.py                # Hyperparameters, constants, thresholds
 ├── requirements.txt
@@ -207,7 +207,7 @@ refactor: move preprocessing to utils/preprocessor.py
 
 ## 🐞 Reporting Issues
 
-Found a bug? Please open a [GitHub Issue](https://github.com/NayakwadiS/NSE-Neuron/issues) with:
+Found a bug? Please open a [GitHub Issue](https://github.com/shivamim/FinSight-AI/issues) with:
 
 1. **Description** — What happened vs. what you expected
 2. **Steps to Reproduce** — Exact commands / inputs used
@@ -225,7 +225,7 @@ nselib: x.x.x
 
 ## 🌟 Ideas & Feature Requests
 
-Have an idea to make NSE-Neuron better? Open a [GitHub Discussion](https://github.com/NayakwadiS/NSE-Neuron/discussions) or create an Issue with the label `enhancement`.
+Have an idea to make FinSight-AI better? Open a [GitHub Discussion](https://github.com/shivamim/FinSight-AI/discussions) or create an Issue with the label `enhancement`.
 
 Some areas where contributions are especially welcome:
 
@@ -235,7 +235,7 @@ Some areas where contributions are especially welcome:
 - 📱 **Alerts** — Email/Telegram notification for BUY/SELL signals
 - 🗂️ **Multi-stock** — Batch forecasting for a portfolio
 - 🧪 **Backtesting** — Validate predictions against historical performance
-- 📦 **Packaging** — Turn NSE-Neuron into an installable PyPI package
+- 📦 **Packaging** — Turn FinSight-AI into an installable PyPI package
 
 ---
 

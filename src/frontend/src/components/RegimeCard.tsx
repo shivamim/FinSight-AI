@@ -39,7 +39,7 @@ export default function RegimeCard({ regime }: Props) {
           </div>
           <div className="flex justify-between pt-1 border-t border-slate-300 dark:border-slate-700/50">
             <span className="text-slate-500">Recommended</span>
-            <span className="font-semibold text-indigo-500 dark:text-indigo-400">{regime.recommended_model}</span>
+            <span className="font-semibold text-teal-500 dark:text-teal-400">{regime.recommended_model}</span>
           </div>
         </div>
       ) : (
