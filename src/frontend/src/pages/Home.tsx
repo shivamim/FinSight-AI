@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import ResearchBrief from '../components/ResearchBrief'
+import AgentDesk from '../components/AgentDesk'
 import MarketSnapshot from '../components/MarketSnapshot'
 import { startForecast, fetchRegimeAnalysis, deleteCachedModels } from '../api/client'
 import { useJob } from '../hooks/useJob'
@@ -24,7 +25,7 @@ import type {
   RegimeAnalysisResult,
 } from '../types'
 
-type TabId = 'forecast' | 'chart' | 'regime' | 'research'
+type TabId = 'forecast' | 'chart' | 'regime' | 'research' | 'agents'
 
 const LS_SYMBOL    = 'finsight-last-symbol'
 const LS_COMPANY   = 'finsight-last-company'
@@ -153,6 +154,7 @@ export default function Home() {
     { id: 'chart',    label: 'Chart'          },
     { id: 'regime',   label: 'Regime & Patterns' },
     { id: 'research', label: 'Research desk' },
+    { id: 'agents', label: 'AI council' },
   ]
 
   return (
@@ -461,6 +463,14 @@ export default function Home() {
           <ErrorBoundary label="Research brief could not be generated.">
             <ResearchBrief result={result} analysis={regimeResult} />
           </ErrorBoundary>
+        )}
+
+        {(result || regimeResult) && !isRunning && !regimeLoading && (
+          <div hidden={tab !== 'agents'}>
+            <ErrorBoundary label="AI council could not be loaded.">
+              <AgentDesk key={jobId ?? 'regime'} forecastId={isDone ? jobId : null} />
+            </ErrorBoundary>
+          </div>
         )}
 
         {/* ── Welcome / empty state ──────────────────────────────────────── */}

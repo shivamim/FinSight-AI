@@ -282,3 +282,7 @@ FinSight AI is intended for educational and quantitative research purposes. It d
 Intelligence for better market research.
 
 </div>
+
+## Agentic research council
+
+Four Groq-backed specialist agents (forecast, technical, quantitative and risk) independently interpret completed server-side forecast evidence, followed by a supervisor. The UI supports research questions, progress, individual findings, synthesis and JSON export with evidence. Set `GROQ_API_KEY` on the backend; `GROQ_MODEL` optionally overrides `openai/gpt-oss-20b`. Render also requires `RESEARCH_ACCESS_TOKEN`. Run a forecast and select **AI council**. No live news or fundamental data is connected. Jobs are in-memory, expire after 30 minutes, and are limited to one active research job. See [deployment guide](DEPLOYMENT.md). Endpoints: GET /api/research/status, POST /api/research/jobs, GET /api/research/jobs/{job_id}.

@@ -37,3 +37,14 @@ Model weights and job state remain local to the existing backend. Ephemeral clou
 - Confirm no original model, preprocessing or classifier behavior changes.
 
 Historical quotes and forecasts are not a live market feed or verified investment recommendations.
+
+## Optional Groq research
+
+Create a key at https://console.groq.com/keys. Before launching the backend in PowerShell:
+
+```powershell
+$env:GROQ_API_KEY = "YOUR_GROQ_API_KEY"
+$env:GROQ_MODEL = "openai/gpt-oss-20b"
+```
+
+On Render configure GROQ_API_KEY, GROQ_MODEL and a strong RESEARCH_ACCESS_TOKEN in backend Environment settings. Authorized testers enter the access token in the AI council. Never put these secrets in VITE_ variables or Git. Forecast evidence and optional research questions are sent to Groq. Provider limits vary. Research tokens and the single-job limit are temporary safeguards, not full production authentication or per-user quotas. The training/cache endpoints still require production access controls. Verify live Groq requests, partial failures and evidence correctness before public deployment.
