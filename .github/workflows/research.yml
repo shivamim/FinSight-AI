@@ -5,6 +5,9 @@ on:
       - 'src/backend/services/agentic_research.py'
       - 'src/backend/routers/research.py'
       - 'test/test_agentic_research.py'
+      - 'src/backend/services/cortex.py'
+      - 'src/backend/routers/cortex.py'
+      - 'test/test_cortex.py'
       - '.github/workflows/research.yml'
   pull_request:
   workflow_dispatch:
@@ -19,4 +22,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s test -p test_agentic_research.py
-      - run: python -m py_compile src/backend/routers/research.py src/backend/main.py
+      - run: python -m unittest discover -s test -p test_cortex.py
+      - run: python -m py_compile src/backend/routers/research.py src/backend/routers/cortex.py src/backend/routers/forecast.py src/backend/main.py
