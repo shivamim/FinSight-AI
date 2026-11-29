@@ -1,86 +1,283 @@
 <div align="center">
-  <img src="images/nse-neuron-logo.svg" alt="NSE-Neuron Logo" width="420"/>
-  <h3>Deep Learning powered Stock Price Forecasting for NSE India</h3>
 
-  ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
-  ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.5%2B-orange?logo=tensorflow&logoColor=white)
-  ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-  ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
-  [![GitHub stars](https://img.shields.io/github/stars/NayakwadiS/NSE-Neuron?style=social)](https://github.com/NayakwadiS/NSE-Neuron/stargazers)
+# FinSight AI
+
+### Deep learning-powered stock forecasting for the Indian equity market
+
+Explore market trends, forecast stock prices, compare neural networks and turn historical market data into actionable research insights.
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-FF6F00?logo=tensorflow&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+[Features](#features) · [Prediction Models](#prediction-models) · [Getting Started](#getting-started) · [API](#api-reference) · [Roadmap](#roadmap)
+
 </div>
 
 ---
 
-![UI Demo](images/demo_UI.gif)
+## Overview
 
----
+FinSight AI is an open-source stock market research platform focused on equities listed on India's National Stock Exchange (NSE). It combines historical market data, deep learning forecasts, signal classification, market regime analysis and interactive financial visualization in a single application.
 
-## What it does
+Select a stock, choose a prediction model and generate estimates of its high, low and closing prices for the next five trading days. Compare all four neural networks using their reported RMSE metrics, explore candlestick patterns and review model-generated trading signals.
 
-NSE-Neuron fetches historical data for any NSE-listed stock and uses deep learning to forecast the next **5 trading days** — giving you predicted **High, Low, Close** prices along with **BUY / HOLD / SELL signals** and **market regime detection**.
+The platform includes both a browser-based dashboard and a command-line interface. It builds on an MIT-licensed forecasting codebase, with a redesigned user experience and cloud deployment planned.
 
-Available as a **web UI** (one-click launch) and a **command-line tool**.
+## Features
 
----
+| Capability | Description |
+| --- | --- |
+| Five-day forecasting | Estimated high, low and closing prices for the next five trading days |
+| Multiple neural networks | LSTM, BiLSTM, GRU and CNN-LSTM |
+| Signal classification | Dedicated classifiers producing BUY, HOLD and SELL signals |
+| Model comparison | Run all four algorithms and compare their reported RMSE |
+| Market regime detection | Identify bullish, bearish and sideways market conditions |
+| Model recommendation | Select an algorithm based on the detected market regime |
+| Candlestick analysis | Detect active candlestick patterns and relate them to market conditions |
+| Interactive charts | Historical OHLC visualization, forecast overlays and signal markers |
+| Model cache management | Inspect, reuse, delete and purge cached model weights |
+| Asynchronous forecasting | Submit prediction jobs and retrieve their progress through the API |
+| Command-line interface | Run forecasting workflows directly from the terminal |
 
-## Screenshots
+## Prediction Models
 
-<img src="images/Home_screen1.jpg" width="900"/>
-<img src="images/Home_screen2.jpg" width="900"/>
-<img src="images/Home_screen3.jpg" width="900"/>
+| Model | Architecture | Purpose |
+| --- | --- | --- |
+| LSTM | Long Short-Term Memory | Learn temporal dependencies in sequential market data |
+| BiLSTM | Bidirectional LSTM | Capture context in both directions within historical input sequences |
+| GRU | Gated Recurrent Unit | Model sequential patterns using a gated recurrent architecture |
+| CNN-LSTM | Convolutional neural network combined with LSTM | Extract local features and learn temporal dependencies |
 
----
+Each algorithm has a corresponding signal classifier. The existing training, preprocessing, forecasting and caching logic is retained during the rebranding phase.
 
-## Highlights
+RMSE measures prediction error; a lower reported RMSE does not establish profitability or guarantee future performance.
 
-- 🤖 **4 models** — LSTM · BiLSTM · GRU · CNN-LSTM, each with its own signal classifier
-- 📊 **Run All mode** — trains all 4 models at once and ranks them by RMSE
-- 🔍 **Regime detection** — identifies BULL / BEAR / SIDEWAYS market and recommends the best model
-- 🕯️ **Candlestick patterns** — detects active patterns and cross-references them with the regime
-- 📈 **Interactive chart** — zoomable OHLC chart with forecast overlay and signal markers
-- 🗄️ **Cached models dashboard** — browse, filter, and purge trained model weights across every symbol from the UI
+## System Architecture
 
----
+```mermaid
+flowchart TD
+    A[Stock selection] --> B[FastAPI]
+    B --> C[Historical market data]
+    C --> D[Preprocessing and features]
+    D --> E[Forecasting models]
+    D --> F[Market regime and patterns]
+    G[Model cache] <--> E
+    E --> H[Price forecasts and signal classifiers]
+    H --> I[Model comparison and results]
+    F --> I
+    I --> J[React dashboard or CLI output]
+```
 
-## Quick Start
+## Technology Stack
+
+| Layer | Current implementation |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Financial visualization | Lightweight Charts, Matplotlib, mplfinance |
+| Backend | FastAPI, Uvicorn |
+| Deep learning | TensorFlow, Keras |
+| Data processing | Pandas, NumPy, scikit-learn, statsmodels |
+| Market data and indicators | nselib, TA-Lib |
+| Storage | Local model artifact cache |
+| Development | Python, Node.js, npm, Git |
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10 or a compatible newer version supported by the installed TensorFlow and TA-Lib releases
+- Node.js and npm
+- Git
+- Internet access for retrieving market data
+- Sufficient memory and disk space for training neural networks
+
+### 1. Clone the repository
 
 ```bash
-# 1. Clone
-git clone https://github.com/NayakwadiS/NSE-Neuron.git
-cd NSE-Neuron
+git clone https://github.com/shivamim/FinSight-AI.git
+cd FinSight-AI
+```
 
-# 2. Python environment
+### 2. Set up Python
+
+Create a virtual environment:
+
+```bash
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS / Linux
-pip install -r requirements.txt
-
-# 3. Frontend
-cd src/frontend && npm install && cd ../..
 ```
 
-### Launch Web UI
-```bat
-start.bat          # Command Prompt
-```
-Open **http://localhost:5173** in your browser.
+Activate it on Windows PowerShell:
 
-### Or use the CLI
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Or on macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -r src/backend/requirements.txt
+```
+
+### 3. Install frontend dependencies
+
+```bash
+cd src/frontend
+npm ci
+cd ../..
+```
+
+### 4. Start the application
+
+**Terminal 1: Backend (from repository root, with the virtual environment active)**
+
+```bash
+python -m uvicorn src.backend.main:app --reload --port 8000
+```
+
+**Terminal 2: Frontend (from repository root)**
+
+```bash
+cd src/frontend
+npm run dev
+```
+
+| Service | Local URL |
+| --- | --- |
+| Web dashboard | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| Interactive API documentation | http://localhost:8000/docs |
+| Health check | http://localhost:8000/health |
+
+Windows users can also run the included `start.bat` launcher from the repository root.
+
+### Command-line mode
+
+With the Python environment activated, run:
+
 ```bash
 python main.py
 ```
 
----
+## Usage
+
+1. Search for an NSE stock symbol.
+2. Choose LSTM, BiLSTM, GRU, CNN-LSTM or Run All.
+3. Start a forecast and monitor the training or inference job.
+4. Review estimated high, low and closing prices, signal classifications and market conditions.
+5. Compare model errors and inspect the forecast chart.
+6. Manage cached model weights or force retraining when required.
+
+First-time training may take longer than inference using compatible cached weights. Execution time depends on the selected algorithm, data and available hardware.
+
+## API Reference
+
+The backend exposes REST endpoints with interactive OpenAPI documentation at `/docs`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| GET | `/api/symbols?q=RELIANCE` | Search stock symbols |
+| GET | `/api/historical/{symbol}` | Retrieve historical OHLC data |
+| POST | `/api/regime/{symbol}` | Analyze market regime and patterns |
+| POST | `/api/forecast` | Submit a forecasting job |
+| GET | `/api/jobs/{job_id}` | Retrieve forecast status and results |
+| GET | `/api/models/cached` | List cached model artifacts |
+| GET | `/api/models/cached/{symbol}` | List cached models for a symbol |
+| DELETE | `/api/models/cached/{symbol}` | Delete cached models for a symbol |
+| DELETE | `/api/models/cached/{symbol}/{model}` | Delete a particular cached model |
+| POST | `/api/models/cached/purge` | Purge expired artifacts |
+
+Example forecast request body:
+
+```json
+{
+  "symbol": "RELIANCE",
+  "algorithm": "lstm",
+  "force_retrain": false
+}
+```
+
+Supported algorithm values: `lstm`, `bilstm`, `gru`, `cnn_lstm` and `all`.
+
+The API returns a job ID which can be used to retrieve the job status and, when complete, the forecast results.
+
+## Project Structure
+
+```text
+FinSight-AI/
+├── models/
+│   ├── classifiers/        # Model-specific signal classifiers
+│   ├── base_model.py
+│   ├── lstm.py
+│   ├── bilstm.py
+│   ├── gru.py
+│   └── cnn_lstm.py
+├── src/
+│   ├── backend/
+│   │   ├── routers/       # REST endpoints
+│   │   ├── services/      # Forecasting and job orchestration
+│   │   └── main.py
+│   └── frontend/
+│       └── src/           # Dashboard and API client
+├── utils/                 # Shared forecasting utilities
+├── config.py              # Model and runtime configuration
+├── main.py                # CLI entry point
+├── requirements.txt
+├── start.bat
+├── LICENSE
+└── README.md
+```
+
+## Roadmap
+
+- [x] Import the existing four-model forecasting engine and baseline application
+- [x] Establish FinSight AI documentation and repository branding
+- [ ] Verify the baseline application and all existing forecasting workflows
+- [ ] Redesign the interface as a responsive financial research dashboard
+- [ ] Prepare the frontend for deployment on Vercel
+- [ ] Configure the FastAPI backend for deployment on Render
+- [ ] Assess persistent model storage with Supabase if required
+- [ ] Add production safeguards for forecast jobs and cache-management endpoints
+- [ ] Validate model outputs and functionality after the redesign
+
+Cloud deployment and the redesigned interface are planned, not yet released. The existing forecasting algorithms and model functionality will be preserved.
+
+## Research Limitations
+
+Stock prices are affected by unexpected events, liquidity, changing market conditions and information not represented in historical data. Model-generated forecasts and signals are uncertain estimates rather than guaranteed outcomes.
+
+Independent out-of-sample evaluation, comparison against simple baselines and realistic transaction-cost analysis are necessary before assessing any trading strategy.
+
+## Contributing
+
+Issues and pull requests are welcome. When contributing, preserve the existing model behavior unless a change is explicitly proposed, document any API changes, and avoid committing credentials, environment secrets or generated model weights.
 
 ## License
 
-Licensed under the terms of the [LICENSE](LICENSE) file.
+Distributed under the [MIT License](LICENSE). Original copyright and permission notices are retained in the license file.
 
-> **Disclaimer** — For educational and research purposes only. Not financial advice. The authors are not responsible for any investment decisions made based on this tool.
+## Disclaimer
+
+FinSight AI is intended for educational and quantitative research purposes. It does not provide personalized investment advice, guaranteed returns or verified trading recommendations. Users are responsible for their own financial decisions.
 
 ---
 
-> 🚀 Check out **[NSE-AI](https://github.com/NayakwadiS/NSE_AI_)** — an AI-Powered NSE Stock Analysis & reasoning engine built on top of this project.
+<div align="center">
 
-<div align="center">Made with ❤️ for the Indian Stock Market</div>
+**FinSight AI**
 
+Intelligence for better market research.
+
+</div>
