@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BetaGate from './components/BetaGate'
 import Navbar, { type Page } from './components/Navbar'
 import Home    from './pages/Home'
 import CacheDashboard from './pages/CacheDashboard'
@@ -13,7 +14,7 @@ export default function App() {
   const [page, setPage] = useState<Page>('home')
 
   return (
-    <div className="fs-app min-h-screen font-sans">
+    <BetaGate><div className="fs-app min-h-screen font-sans">
       <Toaster
         position="top-right"
         toastOptions={{
@@ -29,7 +30,7 @@ export default function App() {
         {page === 'cache' && <CacheDashboard />}
         {page === 'cortex' && <Cortex />}
       </ErrorBoundary>
-    </div>
+    </div></BetaGate>
   )
 }
 

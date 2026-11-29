@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import api from '../api/client'
+import api, {getBetaToken} from '../api/client'
 
 type Score={model:string;cases:number;distinct_dates:number;normalized_mae_pct:number;baseline_mae_pct:number;directional_accuracy_pct:number;skill_vs_naive_pct:number|null;empirical_p90_abs_error_pct:number|null}
 type Ledger={symbol:string;model:string;origin_date:string;target_date:string;issued_at:string;origin_close:number;predicted_close:number;actual_close:number|null;regime:string;horizon:number;forecast_job:string;policy?:{weights:Record<string,number>;distinct_paired_dates:number}|null}
@@ -11,7 +11,7 @@ const pct=(n:number|null)=>n===null?'—':n.toFixed(2)+'%'
 const errorMessage=(e:unknown)=>{const d=(e as {response?:{data?:{detail?:unknown}}})?.response?.data?.detail;return typeof d==='string'?d:'Cortex service unavailable. Check the backend and retry.'}
 export default function Cortex(){
   const [config,setConfig]=useState<Config|null>(null)
-  const [token,setToken]=useState('')
+  const [token,setToken]=useState(getBetaToken)
   const [symbol,setSymbol]=useState('')
   const [regime,setRegime]=useState('')
   const [horizon,setHorizon]=useState(5)
@@ -37,7 +37,7 @@ export default function Cortex(){
     }catch(e){if(alive.current&&id===request.current){setData(null);setError(errorMessage(e))}}
     finally{if(alive.current&&id===request.current)setLoading(false)}
   }
-  useEffect(()=>{if(config?.enabled&&!config.requires_token)void load()},[config,symbol,regime,horizon])
+  useEffect(()=>{if(config?.enabled&&(!config.requires_token||getBetaToken()))void load()},[config,symbol,regime,horizon])
   async function refresh(){
     if(!symbol||refreshing)return
     setRefreshing(true);setError('');setNotice('')
@@ -62,7 +62,7 @@ export default function Cortex(){
     </section>
     <div className="fs-research-card space-y-3">
       <div className="fs-eyebrow">01 / EVALUATION SCOPE</div>
-      {config?.requires_token&&<label className="block text-sm">Research access token<input type="password" autoComplete="off" className="fs-agent-input mt-2" value={token} onChange={e=>{setToken(e.target.value);setData(null);request.current++;setLoading(false)}} placeholder="Server-issued token"/></label>}
+      {config?.requires_token&&!getBetaToken()&&<label className="block text-sm">Research access token<input type="password" autoComplete="off" className="fs-agent-input mt-2" value={token} onChange={e=>{setToken(e.target.value);setData(null);request.current++;setLoading(false)}} placeholder="Server-issued token"/></label>}
       {config&&!config.enabled&&<p>Set RESEARCH_ACCESS_TOKEN on the backend before enabling Cortex on Render.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="text-sm">Instrument<select className="fs-agent-input mt-1" value={symbol} disabled={loading||refreshing} onChange={e=>setSymbol(e.target.value)}><option value="">All instruments</option>{(data?.symbols||[]).map(s=><option key={s}>{s}</option>)}</select></label>

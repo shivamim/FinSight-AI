@@ -10,7 +10,9 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from src.backend.services.access import access_state, allowed, RateWindow, bucket
 from fastapi.middleware.cors import CORSMiddleware
 from src.backend.routers import forecast, analysis, data, cache, research, cortex
 
@@ -20,6 +22,31 @@ app = FastAPI(
     description="Deep Learning Stock Forecasting API for NSE India",
     version="1.0.0",
 )
+
+_limits = RateWindow()
+
+@app.middleware("http")
+async def beta_access(request: Request, call_next):
+    path = request.url.path.rstrip("/") or "/"
+    if request.method == "OPTIONS" or path in ("/", "/health", "/api/access/status"):
+        return await call_next(request)
+    if not access_state()["configured"]:
+        return JSONResponse({"detail":"Configure the backend beta access token."}, status_code=503)
+    if not allowed(request.headers.get("X-Research-Token")):
+        return JSONResponse({"detail":"Valid beta access token required."}, status_code=401)
+    if access_state()["required"]:
+        group, limit = bucket(request.method, path)
+        if not _limits.allow(group, limit):
+            return JSONResponse({"detail":"Request limit reached. Retry shortly."},status_code=429,headers={"Retry-After":"60"})
+    return await call_next(request)
+
+@app.get("/api/access/status")
+def beta_status():
+    return access_state()
+
+@app.get("/api/access/check")
+def beta_check():
+    return {"ok":True}
 
 app.add_middleware(
     CORSMiddleware,

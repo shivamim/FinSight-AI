@@ -8,6 +8,14 @@ import type {
 
 const api = axios.create({ baseURL: (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, ''), timeout: 30000 })
 
+let betaToken = ''
+export const setBetaToken = (value:string) => { betaToken=value }
+export const getBetaToken = () => betaToken
+api.interceptors.request.use(config => {
+  if (betaToken && !config.headers.get('X-Research-Token')) config.headers.set('X-Research-Token',betaToken)
+  return config
+})
+
 // ── Symbol search ─────────────────────────────────────────────────────────────
 export const searchSymbols = async (q: string): Promise<SymbolResult[]> => {
   const { data } = await api.get<{ symbols: SymbolResult[] }>('/symbols', { params: { q } })

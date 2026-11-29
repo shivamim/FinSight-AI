@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import api from '../api/client'
+import api, {getBetaToken} from '../api/client'
 
 type Report = {symbol:string;model:string;generated_at:string;question:string;status:'complete'|'partial'|'unavailable';reports:{id:string;name:string;status:string;text:string}[];summary:string|null;warning:string|null;evidence:Record<string,unknown>}
 type Job = {status:'pending'|'running'|'done'|'error';progress:string;result:Report|null;error:string|null}
@@ -11,7 +11,7 @@ function message(e:unknown){const detail=(e as {response?:{data?:{detail?:unknow
 export default function AgentDesk({forecastId}:{forecastId:string|null}){
   const [config,setConfig]=useState<Config|null>(null)
   const [question,setQuestion]=useState('')
-  const [token,setToken]=useState('')
+  const [token,setToken]=useState(getBetaToken)
   const [busy,setBusy]=useState(false)
   const [progress,setProgress]=useState('')
   const [report,setReport]=useState<Report|null>(null)
@@ -73,7 +73,7 @@ export default function AgentDesk({forecastId}:{forecastId:string|null}){
       <label className="fs-eyebrow" htmlFor="research-question">OPTIONAL RESEARCH QUESTION</label>
       <textarea id="research-question" maxLength={400} rows={2} value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} placeholder="What explains model disagreement? How risky is the projected move?" className="fs-agent-input"/>
       <div className="fs-muted text-xs">{question.length}/400 · Uses completed forecast evidence, not live news or fundamentals.</div>
-      {config?.requires_token&&<label className="block text-sm">Research access token<input className="fs-agent-input mt-2" type="password" autoComplete="off" value={token} disabled={busy} onChange={e=>setToken(e.target.value)} placeholder="Server-issued access token"/></label>}
+      {config?.requires_token&&!getBetaToken()&&<label className="block text-sm">Research access token<input className="fs-agent-input mt-2" type="password" autoComplete="off" value={token} disabled={busy} onChange={e=>setToken(e.target.value)} placeholder="Server-issued access token"/></label>}
       {!forecastId&&<p>Generate a completed forecast first. Choose All &amp; Compare for cross-model research.</p>}
       {config&&!config.configured&&<p>Configure GROQ_API_KEY on the backend (and RESEARCH_ACCESS_TOKEN on Render). The quantitative dashboard remains available.</p>}
       <button className="fs-agent-run" disabled={busy||!forecastId||!config?.configured||(config.requires_token&&!token.trim())} onClick={()=>void run()}>{busy?'Research in progress…':'Generate agentic research'}</button>

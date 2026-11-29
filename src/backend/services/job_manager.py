@@ -5,6 +5,7 @@ Simple in-memory async job queue backed by ThreadPoolExecutor.
 Each job runs a blocking function in a worker thread and stores the result.
 """
 import uuid
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from enum import Enum
@@ -30,10 +31,16 @@ class Job:
         self.created_at  = datetime.now()
 
 
+class QueueFull(Exception):
+    pass
+
+
 class JobManager:
     """Thread-safe in-memory job manager."""
 
-    def __init__(self, max_workers: int = 2):
+    def __init__(self, max_workers: int = 2, max_active: int = 8, max_records: int = 64):
+        self.max_active = max_active
+        self.max_records = max_records
         self._jobs: dict[str, Job] = {}
         self._lock       = threading.Lock()
         self._executor   = ThreadPoolExecutor(max_workers=max_workers)
@@ -50,6 +57,14 @@ class JobManager:
         job    = Job(job_id, description)
 
         with self._lock:
+            active = sum(j.status in (JobStatus.PENDING,JobStatus.RUNNING) for j in self._jobs.values())
+            if active >= self.max_active:
+                raise QueueFull('Forecast capacity reached. Wait for an active forecast to finish.')
+            while len(self._jobs) >= self.max_records:
+                completed = [k for k,v in self._jobs.items() if v.status in (JobStatus.DONE,JobStatus.ERROR)]
+                if not completed:
+                    raise QueueFull('Forecast capacity reached.')
+                del self._jobs[completed[0]]
             self._jobs[job_id] = job
 
         def _run():
@@ -89,5 +104,5 @@ class JobManager:
 
 
 # Singleton
-job_manager = JobManager()
+job_manager = JobManager(max_workers=1, max_active=2 if os.getenv('RENDER') else 8)
 

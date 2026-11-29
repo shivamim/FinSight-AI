@@ -5,8 +5,9 @@ POST /api/forecast        — start a forecast job
 GET  /api/jobs/{job_id}  — poll job status / result
 """
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-from src.backend.services.job_manager import job_manager
+from pydantic import BaseModel, Field
+import re
+from src.backend.services.job_manager import job_manager, QueueFull
 from src.backend.services.nse_service import run_single_forecast, run_all_forecast
 
 from src.backend.services.cortex import capture
@@ -21,7 +22,7 @@ def tracked_forecast(job, func, *args):
 
 
 class ForecastRequest(BaseModel):
-    symbol:    str
+    symbol:    str = Field(min_length=1,max_length=40)
     algorithm: str   # "lstm" | "bilstm" | "gru" | "cnn_lstm" | "all"
     force_retrain: bool = False   # ignore cached weights and train from scratch
 
@@ -31,29 +32,36 @@ def start_forecast(req: ForecastRequest):
     symbol    = req.symbol.upper().strip()
     algorithm = req.algorithm.lower().strip()
 
+    if not re.fullmatch(r'[A-Z0-9&._-]{1,40}', symbol):
+        raise HTTPException(400, 'Invalid stock symbol')
+
     valid = {"lstm", "bilstm", "gru", "cnn_lstm", "all"}
     if algorithm not in valid:
         raise HTTPException(status_code=400, detail=f"algorithm must be one of {valid}")
 
     suffix = " (forced retrain)" if req.force_retrain else ""
 
-    if algorithm == "all":
-        job_id = job_manager.submit(
-            tracked_forecast,
-            run_all_forecast,
-            symbol,
-            req.force_retrain,
-            description=f"All algorithms — {symbol}{suffix}",
-        )
-    else:
-        job_id = job_manager.submit(
-            tracked_forecast,
-            run_single_forecast,
-            symbol,
-            algorithm,
-            req.force_retrain,
-            description=f"{algorithm.upper()} forecast — {symbol}{suffix}",
-        )
+    try:
+        if algorithm == "all":
+            job_id = job_manager.submit(
+                tracked_forecast,
+                run_all_forecast,
+                symbol,
+                req.force_retrain,
+                description=f"All algorithms — {symbol}{suffix}",
+            )
+        else:
+            job_id = job_manager.submit(
+                tracked_forecast,
+                run_single_forecast,
+                symbol,
+                algorithm,
+                req.force_retrain,
+                description=f"{algorithm.upper()} forecast — {symbol}{suffix}",
+            )
+
+    except QueueFull as exc:
+        raise HTTPException(429, str(exc)) from None
 
     return {"job_id": job_id, "status": "pending"}
 

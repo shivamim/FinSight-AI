@@ -20,11 +20,11 @@ The repository contains a Vite/React frontend and a FastAPI/TensorFlow backend. 
 4. Select a service with sufficient memory to load TensorFlow and train the existing models. Start with a private test deployment. The lowest-memory free instance may fail during model loading or training.
 5. Confirm that `/health` and `/docs` respond before generating a forecast.
 
-CORS is not authentication. Before opening the backend to the public, implement access control, forecast job limits, cache mutation authorization, and request throttling. Do not put secrets into frontend VITE_ variables.
+A shared beta token now protects API routes, including forecast training and cache mutation; requests are globally rate limited per process and the forecast queue is bounded. This is a controlled single-team beta, not per-user production authentication. Set RESEARCH_ACCESS_TOKEN before deployment. Do not put secrets into frontend VITE_ variables.
 
 ## Persistence
 
-Model weights and job state remain local to the existing backend. Ephemeral cloud instances may lose both during restarts. Supabase is not connected; evaluate durable model artifact storage, metadata and authentication before enabling persistent production workflows.
+Model weights and job state remain local to the existing backend. Ephemeral cloud instances may lose both during restarts. Supabase is not connected yet; its Cortex ledger is separate from the model artifact cache and in-memory jobs.
 
 ## Acceptance checks
 
@@ -47,7 +47,7 @@ $env:GROQ_API_KEY = "YOUR_GROQ_API_KEY"
 $env:GROQ_MODEL = "openai/gpt-oss-20b"
 ```
 
-On Render configure GROQ_API_KEY, GROQ_MODEL and a strong RESEARCH_ACCESS_TOKEN in backend Environment settings. Authorized testers enter the access token in the AI council. Never put these secrets in VITE_ variables or Git. Forecast evidence and optional research questions are sent to Groq. Provider limits vary. Research tokens and the single-job limit are temporary safeguards, not full production authentication or per-user quotas. The training/cache endpoints still require production access controls. Verify live Groq requests, partial failures and evidence correctness before public deployment.
+On Render configure GROQ_API_KEY, GROQ_MODEL and a strong RESEARCH_ACCESS_TOKEN in backend Environment settings. Authorized testers enter the access token in the workspace unlock screen. Never put these secrets in VITE_ variables or Git. Forecast evidence and optional research questions are sent to Groq. Provider limits vary. Shared tokens and process-level limits are temporary beta safeguards, not per-user authorization or distributed quotas. All authorized testers share access to model cache and forecast records. Verify live Groq requests, partial failures and evidence correctness before public deployment.
 
 ## Cortex persistent forecast memory
 

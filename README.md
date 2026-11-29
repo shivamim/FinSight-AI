@@ -404,7 +404,7 @@ Protected research and Cortex endpoints require the `X-Research-Token` header wh
 | DELETE | `/api/models/cached/{symbol}/{model_name}` | Remove a selected artifact |
 | POST | `/api/models/cached/purge` | Remove expired artifacts |
 
-Cache mutation and forecast training endpoints require additional access control before public exposure.
+All non-public API routes are protected by the shared beta token when configured (mandatory on Render); additional per-user access controls are required before public exposure.
 
 ## Repository Structure
 
@@ -487,7 +487,7 @@ The broader forecasting test suite is available in [test/README.md](test/README.
 
 Follow the [deployment guide](DEPLOYMENT.md) and optional [database migration](supabase/cortex.sql).
 
-The repository contains deployment configuration, not an already deployed production service. TensorFlow training may exceed low-memory hosting plans; model artifact cache and in-memory jobs are not made durable by the Cortex database. Public deployment also requires comprehensive authentication, forecast resource limits, cache mutation authorization and rate limiting. CORS and a shared research token alone are not sufficient.
+The repository contains deployment configuration, not an already deployed production service. TensorFlow training may exceed low-memory hosting plans; model artifact cache and in-memory jobs are not made durable by the Cortex database. The private beta uses a shared token, bounded forecast queue and process-level rate limits. Public multi-user deployment still requires individual authentication, quotas and ownership controls.
 
 ## Research Boundaries
 
@@ -513,7 +513,8 @@ FinSight AI is a research application, not an investment adviser or an automated
 - [x] Automated frontend and research/Cortex checks
 - [x] Vercel and Render deployment configuration
 - [ ] Verify live NSE forecasts, Groq responses and PostgreSQL connectivity
-- [ ] Implement production authentication, quotas and resource protections
+- [x] Implement shared beta access and process-level request/queue limits
+- [ ] Implement individual authentication, ownership and distributed quotas
 - [ ] Complete controlled cloud deployment and end-to-end acceptance testing
 - [ ] Accumulate prospective performance evidence
 - [ ] Assess calibration, exchange-calendar alignment and scheduled outcome refresh
