@@ -12,7 +12,7 @@ export default function App() {
   const [page, setPage] = useState<Page>('home')
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 font-sans transition-colors">
+    <div className="fs-app min-h-screen font-sans">
       <Toaster
         position="top-right"
         toastOptions={{
@@ -24,7 +24,8 @@ export default function App() {
       <Navbar theme={theme} onToggleTheme={toggleTheme} page={page} onNavigate={setPage} />
       <OfflineBanner />
       <ErrorBoundary label="The application hit an unexpected error. Please refresh the page.">
-        {page === 'home' ? <Home /> : <CacheDashboard />}
+        <div hidden={page !== 'home'}><Home /></div>
+        {page === 'cache' && <CacheDashboard />}
       </ErrorBoundary>
     </div>
   )

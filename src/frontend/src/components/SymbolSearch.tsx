@@ -6,9 +6,10 @@ interface Props {
   value:    string
   onChange: (symbol: string, name: string) => void
   onEnter?: () => void
+  disabled?: boolean
 }
 
-export default function SymbolSearch({ value, onChange, onEnter }: Props) {
+export default function SymbolSearch({ value, onChange, onEnter, disabled }: Props) {
   const [query,    setQuery]    = useState(value)
   const [results,  setResults]  = useState<SymbolResult[]>([])
   const [open,     setOpen]     = useState(false)
@@ -16,6 +17,9 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
   const timerRef                 = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wrapRef                  = useRef<HTMLDivElement>(null)
 
+  const request = useRef(0)
+  useEffect(() => { setQuery(value); setOpen(false) }, [value])
+  useEffect(() => () => { request.current++; if (timerRef.current) clearTimeout(timerRef.current) }, [])
   // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -28,20 +32,26 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
   }, [])
 
   const handleInput = (v: string) => {
+    const id = ++request.current
     setQuery(v)
+    setResults([])
+    setLoading(false)
     if (timerRef.current) clearTimeout(timerRef.current)
     if (v.trim().length < 1) { setResults([]); setOpen(false); return }
     timerRef.current = setTimeout(async () => {
       setLoading(true)
       try {
         const res = await searchSymbols(v)
-        setResults(res)
-        setOpen(true)
-      } catch { /* ignore */ } finally { setLoading(false) }
+        if (id === request.current) { setResults(res); setOpen(true) }
+      } catch { if (id === request.current) setOpen(false) } finally { if (id === request.current) setLoading(false) }
     }, 350)
   }
 
   const pick = (sym: SymbolResult) => {
+    if (disabled) return
+    request.current++
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setLoading(false)
     setQuery(sym.symbol)
     setOpen(false)
     onChange(sym.symbol, sym.name)
@@ -55,6 +65,7 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
       <div className="relative">
         <input
           type="text"
+          disabled={disabled}
           value={query}
           onChange={e => handleInput(e.target.value)}
           onFocus={() => results.length > 0 && setOpen(true)}
@@ -62,7 +73,7 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
             if (e.key === 'Enter') {
               setOpen(false)
               if (results.length > 0) pick(results[0])
-              onEnter?.()
+              else if (query === value) onEnter?.()
             } else if (e.key === 'Escape') {
               setOpen(false)
             }
@@ -70,7 +81,7 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
           placeholder="e.g. INFY, TCS, SBIN…"
           className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2.5
                      text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none
-                     focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 transition"
+                     focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 transition"
         />
         {loading && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 animate-spin text-base">
@@ -88,7 +99,7 @@ export default function SymbolSearch({ value, onChange, onEnter }: Props) {
               onMouseDown={() => pick(sym)}
               className="px-3 py-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 flex items-baseline gap-2"
             >
-              <span className="font-mono text-sm font-semibold text-indigo-500 dark:text-indigo-400">{sym.symbol}</span>
+              <span className="font-mono text-sm font-semibold text-teal-500 dark:text-teal-400">{sym.symbol}</span>
               <span className="text-xs text-slate-500 dark:text-slate-400 truncate">{sym.name}</span>
             </li>
           ))}

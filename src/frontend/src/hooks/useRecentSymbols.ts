@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react'
-const KEY = 'nse-neuron-recent-symbols'
+const KEY = 'finsight-recent-symbols'
 const MAX = 5
 export interface RecentSymbol {
   symbol: string

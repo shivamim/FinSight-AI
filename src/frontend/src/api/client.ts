@@ -6,7 +6,7 @@ import type {
   CacheListResponse,
 } from '../types'
 
-const api = axios.create({ baseURL: '/api' })
+const api = axios.create({ baseURL: (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, ''), timeout: 30000 })
 
 // ── Symbol search ─────────────────────────────────────────────────────────────
 export const searchSymbols = async (q: string): Promise<SymbolResult[]> => {

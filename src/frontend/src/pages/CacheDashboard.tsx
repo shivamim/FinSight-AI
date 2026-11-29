@@ -113,7 +113,7 @@ export default function CacheDashboard() {
   )
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-6">
+    <div className="fs-workspace">
       <ConfirmDialog
         open={confirmPurge}
         title="Purge expired models?"
@@ -145,7 +145,7 @@ export default function CacheDashboard() {
       <div className="flex items-center justify-between gap-4 flex-wrap mb-5">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Database className="w-5 h-5 text-indigo-500" />
+            <Database className="w-5 h-5 text-teal-500" />
             Cached Models
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -176,7 +176,7 @@ export default function CacheDashboard() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Filter by symbol or model…"
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
       </div>
 
@@ -209,7 +209,7 @@ export default function CacheDashboard() {
               {filtered.map(m => (
                 <tr key={`${m.symbol}-${m.model}`} className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                   <td className="px-3 py-2 font-mono font-semibold text-slate-800 dark:text-slate-200">{m.symbol}</td>
-                  <td className="px-3 py-2 uppercase text-indigo-600 dark:text-indigo-400 font-medium">{m.model}</td>
+                  <td className="px-3 py-2 uppercase text-teal-600 dark:text-teal-400 font-medium">{m.model}</td>
                   <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{new Date(m.trained_at).toLocaleString()}</td>
                   <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{m.n_rows}</td>
                   <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{m.size_kb.toFixed(1)} KB</td>

@@ -1,32 +1,32 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { pollJob } from '../api/client'
 import type { JobResponse } from '../types'
-
-/**
- * useJob — polls /api/jobs/{jobId} every 3 seconds until done/error.
- */
 export function useJob(jobId: string | null) {
-  const [job, setJob]       = useState<JobResponse | null>(null)
-  const intervalRef          = useRef<ReturnType<typeof setInterval> | null>(null)
-
+  const [job, setJob] = useState<JobResponse | null>(null)
   useEffect(() => {
-    if (!jobId) { setJob(null); return }
-
+    setJob(null)
+    if (!jobId) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    let failures = 0
     const tick = async () => {
       try {
         const res = await pollJob(jobId)
+        if (cancelled) return
+        failures = 0
         setJob(res)
-        if (res.status === 'done' || res.status === 'error') {
-          if (intervalRef.current) clearInterval(intervalRef.current)
+        if (res.status === 'done' || res.status === 'error') return
+      } catch (e: any) {
+        if (cancelled) return
+        if (e?.response?.status === 404 || ++failures >= 10) {
+          setJob({ job_id:jobId, status:'error', progress:'Polling stopped', description:'Forecast job unavailable', result:null, error:'The job could not be retrieved. It may have expired or the backend is unavailable. Please try again.', created_at:new Date().toISOString() })
+          return
         }
-      } catch {/* network error — keep polling */}
+      }
+      timer = setTimeout(tick, 3000)
     }
-
-    tick()
-    intervalRef.current = setInterval(tick, 3000)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+    void tick()
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [jobId])
-
-  return job
+  return job?.job_id === jobId ? job : null
 }
-

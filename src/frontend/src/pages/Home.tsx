@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import ResearchBrief from '../components/ResearchBrief'
 import { startForecast, fetchRegimeAnalysis, deleteCachedModels } from '../api/client'
 import { useJob } from '../hooks/useJob'
 import { useRecentSymbols } from '../hooks/useRecentSymbols'
@@ -22,12 +23,12 @@ import type {
   RegimeAnalysisResult,
 } from '../types'
 
-type TabId = 'forecast' | 'chart' | 'regime'
+type TabId = 'forecast' | 'chart' | 'regime' | 'research'
 
-const LS_SYMBOL    = 'nse-neuron-last-symbol'
-const LS_COMPANY   = 'nse-neuron-last-company'
-const LS_ALGORITHM = 'nse-neuron-last-algorithm'
-const LS_AUTORUN   = 'nse-neuron-autorun'
+const LS_SYMBOL    = 'finsight-last-symbol'
+const LS_COMPANY   = 'finsight-last-company'
+const LS_ALGORITHM = 'finsight-last-algorithm'
+const LS_AUTORUN   = 'finsight-autorun'
 
 export default function Home() {
   const [symbol,    setSymbol]    = useState(() => localStorage.getItem(LS_SYMBOL) ?? '')
@@ -42,6 +43,8 @@ export default function Home() {
   const [autoRun, setAutoRun] = useState(() => localStorage.getItem(LS_AUTORUN) === '1')
   const [confirmClear, setConfirmClear] = useState(false)
 
+  const requestLock = useRef(false)
+  const [starting, setStarting] = useState(false)
   const job = useJob(jobId)
   const { recents, addRecent } = useRecentSymbols()
 
@@ -62,6 +65,7 @@ export default function Home() {
   }
 
   const handleSymbol = (sym: string, name: string) => {
+    if (requestLock.current || regimeLoading || isRunning) return
     setSymbol(sym)
     setCompany(name)
     setJobId(null)
@@ -70,11 +74,14 @@ export default function Home() {
     addRecent(sym, name)
     if (autoRun && sym.trim()) {
       // Defer to next tick so state updates above are committed first
-      setTimeout(() => runForecast(sym), 0)
+      void runForecast(sym)
     }
   }
 
   const runForecast = async (sym: string) => {
+    if (requestLock.current) return
+    requestLock.current = true
+    setStarting(true)
     try {
       const id = await startForecast(sym, algorithm, forceRetrain)
       setJobId(id)
@@ -86,7 +93,7 @@ export default function Home() {
       )
     } catch (e: any) {
       toast.error(e?.response?.data?.detail ?? 'Failed to start job')
-    }
+    } finally { requestLock.current = false; setStarting(false) }
   }
 
   const handleRun = async () => {
@@ -129,7 +136,7 @@ export default function Home() {
     } finally { setClearing(false) }
   }
 
-  const isRunning = job?.status === 'pending' || job?.status === 'running'
+  const isRunning = starting || (!!jobId && !job) || job?.status === 'pending' || job?.status === 'running'
   const isDone    = job?.status === 'done'
   const isError   = job?.status === 'error'
 
@@ -142,10 +149,28 @@ export default function Home() {
     { id: 'forecast', label: 'Forecast'       },
     { id: 'chart',    label: 'Chart'          },
     { id: 'regime',   label: 'Regime & Patterns' },
+    { id: 'research', label: 'Research desk' },
   ]
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
+    <div className="fs-workspace">
+      <section className="fs-masthead">
+        <div>
+          <div className="fs-eyebrow"><span className="fs-dot"/> EQUITIES / INDIA <span className="fs-muted">· RESEARCH TERMINAL</span></div>
+          <h1>Market intelligence<span className="fs-accent">.</span></h1>
+          <p>Neural forecasts, market structure and disciplined research in one workspace.</p>
+        </div>
+        <div className="fs-session"><span className="fs-eyebrow">RESEARCH MODE</span><strong>NSE <span className="fs-muted">/</span> INR</strong><small>Historical data · 5-session forecasts</small></div>
+      </section>
+      <div className="fs-overview">
+        {[
+          ['Universe', 'NSE equities', 'Symbol-level research'],
+          ['Forecast horizon', '5 sessions', 'High · low · close'],
+          ['Model universe', '04 neural nets', 'LSTM · BiLSTM · GRU · CNN-LSTM'],
+          ['Research mode', 'No live orders', 'Model estimates, not advice'],
+        ].map(([label, value, detail]) => <div className="fs-stat" key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>)}
+      </div>
+      <div className="fs-terminal">
 
       <ConfirmDialog
         open={confirmClear}
@@ -158,9 +183,10 @@ export default function Home() {
       />
 
       {/* ── Left sidebar ────────────────────────────────────────────────── */}
-      <aside className="space-y-5">
+      <aside className="space-y-4 fs-controls">
         <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-4 space-y-4">
-          <SymbolSearch value={symbol} onChange={handleSymbol} onEnter={handleRun} />
+          <div className="fs-panel-heading"><span className="fs-eyebrow">01 / CONFIGURATION</span><h2>Forecast setup</h2><p>Choose an instrument and neural model.</p></div>
+          <SymbolSearch value={symbol} onChange={handleSymbol} onEnter={handleRun} disabled={isRunning || regimeLoading} />
 
           {/* Recent symbols */}
           {recents.length > 0 && (
@@ -173,10 +199,11 @@ export default function Home() {
                   <button
                     key={r.symbol}
                     onClick={() => handleSymbol(r.symbol, r.name)}
+                    disabled={isRunning || regimeLoading}
                     title={r.name}
                     className={`px-2 py-1 rounded-md text-xs font-mono border transition ${
                       symbol === r.symbol
-                        ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10'
+                        ? 'border-teal-500 text-teal-600 dark:text-teal-400 bg-teal-500/10'
                         : 'border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600'
                     }`}
                   >
@@ -197,7 +224,7 @@ export default function Home() {
               onChange={e => setForceRetrain(e.target.checked)}
               disabled={isRunning || regimeLoading}
               className="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800
-                         text-indigo-500 focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-slate-900
+                         text-teal-500 focus:ring-teal-500 focus:ring-offset-white dark:focus:ring-offset-slate-900
                          disabled:opacity-40 cursor-pointer"
             />
             <span className="text-xs leading-tight">
@@ -217,7 +244,7 @@ export default function Home() {
               checked={autoRun}
               onChange={e => toggleAutoRun(e.target.checked)}
               className="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800
-                         text-indigo-500 focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-slate-900
+                         text-teal-500 focus:ring-teal-500 focus:ring-offset-white dark:focus:ring-offset-slate-900
                          cursor-pointer"
             />
             <span className="text-xs leading-tight">
@@ -233,7 +260,7 @@ export default function Home() {
           <button
             onClick={handleRun}
             disabled={isRunning || regimeLoading || !symbol}
-            className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500
+            className="w-full py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500
                        disabled:opacity-40 disabled:cursor-not-allowed
                        text-sm font-semibold text-white transition
                        flex items-center justify-center gap-2"
@@ -277,7 +304,7 @@ export default function Home() {
             aria-live="polite"
           >
             <p className="text-slate-500 uppercase font-semibold tracking-wider">Job Status</p>
-            <p className="font-mono text-indigo-500 dark:text-indigo-400">{job.description}</p>
+            <p className="font-mono text-teal-500 dark:text-teal-400">{job.description}</p>
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${
                 job.status === 'done'    ? 'bg-emerald-400' :
@@ -292,10 +319,10 @@ export default function Home() {
       </aside>
 
       {/* ── Main content ─────────────────────────────────────────────────── */}
-      <main className="min-w-0">
+      <main className="min-w-0 fs-results">
         {/* Title bar */}
         {(result || regimeResult) && (
-          <div className="mb-4 flex items-center justify-between gap-4 flex-wrap">
+          <div className="fs-result-header mb-4 flex items-center justify-between gap-4 flex-wrap">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {result?.company_name ?? regimeResult?.company_name}{' '}
               <span className="text-slate-500 font-mono text-base">({symbol})</span>
@@ -312,14 +339,14 @@ export default function Home() {
 
         {/* Tabs */}
         {(result || regimeResult) && (
-          <div className="flex gap-1 mb-4 border-b border-slate-300 dark:border-slate-800">
+          <div className="fs-tabs flex gap-1 mb-4 border-b border-slate-300 dark:border-slate-800 overflow-x-auto">
             {TABS.map(t => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`px-4 py-2 text-sm font-medium transition border-b-2 -mb-px ${
                   tab === t.id
-                    ? 'border-indigo-500 text-slate-900 dark:text-white'
+                    ? 'border-teal-500 text-slate-900 dark:text-white'
                     : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                 }`}
               >
@@ -425,19 +452,31 @@ export default function Home() {
           </div>
         )}
 
+        {tab === 'research' && (result || regimeResult) && !isRunning && !regimeLoading && (
+          <ErrorBoundary label="Research brief could not be generated.">
+            <ResearchBrief result={result} analysis={regimeResult} />
+          </ErrorBoundary>
+        )}
+
         {/* ── Welcome / empty state ──────────────────────────────────────── */}
         {!job && !regimeResult && !regimeLoading && (
-          <div className="flex flex-col items-center justify-center py-24 text-center text-slate-400 dark:text-slate-600">
-            <LineChart className="w-12 h-12 mb-4 text-slate-300 dark:text-slate-700" />
-            <h3 className="text-lg font-semibold text-slate-600 dark:text-slate-400 mb-2">Ready to Forecast</h3>
-            <p className="text-sm max-w-md">
-              Search for an NSE symbol on the left, select an algorithm, and click{' '}
-              <span className="text-indigo-500 dark:text-indigo-400 font-medium">Run Forecast</span>.<br />
-              Or use <span className="text-indigo-500 dark:text-indigo-400 font-medium">Regime & Pattern Analysis</span> first.
-            </p>
+          <div className="fs-empty">
+            <div className="fs-empty-top"><div className="fs-eyebrow"><span className="fs-dot"/> FORECAST WORKSPACE</div><span className="fs-chip">AWAITING INSTRUMENT</span></div>
+            <div className="fs-empty-art" aria-hidden="true">
+              <div className="fs-art-grid"/>
+              <div className="fs-art-center"><LineChart size={42} strokeWidth={1.4}/></div>
+              <span className="fs-art-label">MARKET DATA · MODEL OUTPUT</span>
+            </div>
+            <h2>Start with a stock.</h2>
+            <p>Select an NSE symbol and a model to unlock the five-session forecast, historical price chart and research brief. No simulated market prices are displayed.</p>
+            <div className="fs-empty-steps">
+              {['Select an instrument','Choose a model','Generate a forecast'].map((step, i) => <div key={step}><span>0{i+1}</span>{step}</div>)}
+            </div>
           </div>
         )}
       </main>
+      </div>
+      <footer className="fs-footer"><span>FinSight AI / Quantitative research workspace</span><span>Forecasts are uncertain estimates. Not investment advice.</span></footer>
     </div>
   )
 }
