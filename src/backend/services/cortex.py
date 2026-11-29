@@ -1,6 +1,7 @@
 """Cortex: prospective, immutable forecast records and auditable model selection."""
 import os
 import math
+import json
 import hashlib
 import sqlite3
 import statistics
@@ -49,6 +50,11 @@ SCHEMA="""CREATE TABLE IF NOT EXISTS finsight_cortex_forecasts (
     actual_close DOUBLE PRECISION, evaluated_at TEXT,
     PRIMARY KEY(symbol,model,engine_version,origin_date,target_date,horizon)
 )"""
+POLICY_SCHEMA="""CREATE TABLE IF NOT EXISTS finsight_cortex_policies (
+    symbol TEXT NOT NULL, engine_version TEXT NOT NULL, origin_date TEXT NOT NULL,
+    target_date TEXT NOT NULL, horizon INTEGER NOT NULL, policy_json TEXT NOT NULL,
+    PRIMARY KEY(symbol,engine_version,origin_date,target_date,horizon)
+)"""
 COLS=("symbol","model","engine_version","origin_date","target_date","horizon","regime","issued_at","forecast_job","origin_close","predicted_close","predicted_high","predicted_low","actual_close","evaluated_at")
 
 class Store:
@@ -68,8 +74,10 @@ class Store:
             conn=sqlite3.connect(self.path,timeout=15)
         try:
             conn.execute(SCHEMA)
+            conn.execute(POLICY_SCHEMA)
             if self.dsn:
                 conn.execute('ALTER TABLE finsight_cortex_forecasts ENABLE ROW LEVEL SECURITY')
+                conn.execute('ALTER TABLE finsight_cortex_policies ENABLE ROW LEVEL SECURITY')
             yield conn
             conn.commit()
         except Exception:
@@ -79,7 +87,7 @@ class Store:
             conn.close()
     def query(self,conn,sql,params=()):
         return conn.execute(sql.replace("?","%s") if self.dsn else sql,params)
-    def record(self,result,job_id,issued=None,version=None,allow_shadow=False):
+    def record(self,result,job_id,issued=None,version=None,allow_shadow=False,policy=None):
         issued=issued or datetime.now(timezone.utc)
         issue_day=issued.astimezone(IST).date().isoformat()
         version=version or engine_version()
@@ -87,6 +95,8 @@ class Store:
         if not symbol:
             return 0
         hist=[(iso(r.get("date")),number(r.get("close"))) for r in result.get("historical") or []]
+        if any(d and d>issue_day for d,_ in hist):
+            return 0
         hist=sorted((d,c) for d,c in hist if d and c and d<=issue_day)
         if not hist:
             return 0
@@ -112,6 +122,8 @@ class Store:
             with self.connection() as conn:
                 for row in rows:
                     cursor=self.query(conn,"INSERT INTO finsight_cortex_forecasts ("+",".join(COLS[:13])+") VALUES ("+",".join(["?"]*13)+") ON CONFLICT DO NOTHING",row)
+                    if cursor.rowcount>0 and row[1]==SHADOW_MODEL and policy is not None:
+                        self.query(conn,'INSERT INTO finsight_cortex_policies (symbol,engine_version,origin_date,target_date,horizon,policy_json) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',(row[0],row[2],row[3],row[4],row[5],json.dumps(policy,allow_nan=False)))
                     inserted+=max(0,cursor.rowcount)
         return inserted
     def settle(self,symbol,actuals,as_of=None):
@@ -128,11 +140,11 @@ class Store:
         return updated
     def pending(self,symbol,as_of=None):
         with self.connection() as conn:
-            return [r[0] for r in self.query(conn,"SELECT DISTINCT target_date FROM finsight_cortex_forecasts WHERE symbol=? AND actual_close IS NULL AND target_date<? ORDER BY target_date LIMIT 90",(symbol,as_of or today())).fetchall()]
+            return [r[0] for r in self.query(conn,"SELECT DISTINCT target_date FROM finsight_cortex_forecasts WHERE symbol=? AND actual_close IS NULL AND target_date<? ORDER BY target_date DESC LIMIT 90",(symbol,as_of or today())).fetchall()]
     def symbols(self):
         with self.connection() as conn:
             return [r[0] for r in self.query(conn,"SELECT DISTINCT symbol FROM finsight_cortex_forecasts ORDER BY symbol LIMIT 500").fetchall()]
-    def overview(self,symbol=None,regime=None,horizon=5,version=None):
+    def overview(self,symbol=None,regime=None,horizon=5,version=None,before=None):
         version=version or engine_version()
         where="engine_version=?"
         params=[version]
@@ -141,10 +153,16 @@ class Store:
         if regime:
             where+=" AND regime=?";params.append(regime)
         where+=" AND horizon=?";params.append(horizon)
+        if before:
+            where+=" AND target_date<?";params.append(before)
         with self.connection() as conn:
             counts=self.query(conn,"SELECT COUNT(*),COUNT(actual_close) FROM finsight_cortex_forecasts WHERE "+where,params).fetchone()
             raw=self.query(conn,"SELECT "+",".join(COLS)+" FROM finsight_cortex_forecasts WHERE "+where+" ORDER BY target_date DESC,issued_at DESC LIMIT 20000",params).fetchall()
-        rows=[dict(zip(COLS,r)) for r in raw]
+            rows=[dict(zip(COLS,r)) for r in raw]
+            for r in rows[:40]:
+                if r["model"]==SHADOW_MODEL:
+                    policy=self.query(conn,"SELECT policy_json FROM finsight_cortex_policies WHERE symbol=? AND engine_version=? AND origin_date=? AND target_date=? AND horizon=?",(r["symbol"],r["engine_version"],r["origin_date"],r["target_date"],r["horizon"])).fetchone()
+                    r["policy"]=json.loads(policy[0]) if policy else None
         return {"storage":self.storage,"engine_version":version,"symbol":symbol,"regime":regime,"horizon":horizon,
                 "total":counts[0],"evaluated":counts[1],"pending":counts[0]-counts[1],
                 "performance":rank(rows),"recent":rows[:40],"as_of":today()}
@@ -215,7 +233,7 @@ def shadow_forecast(s,result,job_id,issued,version):
     output=[]
     for index in range(min(5,min(len(models[m]) for m in MODELS))):
         horizon=index+1
-        p=s.overview(symbol,regime,horizon,version)["performance"]
+        p=s.overview(symbol,regime,horizon,version,before=issued.astimezone(IST).date().isoformat())["performance"]
         weights=p["shadow_weights"]
         if not weights:
             continue
@@ -232,9 +250,11 @@ def shadow_forecast(s,result,job_id,issued,version):
         close=round(sum(values[m]*w for m,w in weights.items())/sum(weights.values()),2)
         # Preserve the original horizon index when recording sparse eligible horizons.
         synthetic={**result,"algorithm":SHADOW_MODEL,"forecast":[{}]*index+[{"date":target,"close":close}]}
-        inserted=s.record(synthetic,job_id,issued,version,allow_shadow=True)
-        output.append({"horizon":horizon,"target_date":target,"close":close,"weights":weights,
-                       "distinct_paired_dates":p["distinct_dates"],"recorded":bool(inserted)})
+        policy={"weights":weights,"distinct_paired_dates":p["distinct_dates"],"policy_version":SHADOW_MODEL,"selection_scope":{"symbol":symbol,"regime":regime,"horizon":horizon},"historical_scores":p["scores"]}
+        inserted=s.record(synthetic,job_id,issued,version,allow_shadow=True,policy=policy)
+        if inserted:
+            output.append({"horizon":horizon,"target_date":target,"close":close,"weights":weights,
+                           "distinct_paired_dates":p["distinct_dates"],"recorded":True})
     return output
 
 def capture(result,job_id):

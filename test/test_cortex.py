@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
-from src.backend.services.cortex import Store, MODELS
+from src.backend.services.cortex import Store, MODELS, shadow_forecast, SHADOW_MODEL
 
 class CortexTests(unittest.TestCase):
     def setUp(self):
@@ -58,6 +58,22 @@ class CortexTests(unittest.TestCase):
         self.assertEqual(p["preferred_model"],"bilstm")
         self.assertEqual(p["scores"][0]["normalized_mae_pct"],0)
         self.assertEqual(p["scores"][0]["skill_vs_naive_pct"],100)
+    def test_shadow_policy_and_no_lookahead(self):
+        for i in range(20):
+            origin=(date(2025,1,1)+timedelta(days=i)).isoformat()
+            target=(date.fromisoformat(origin)+timedelta(days=1)).isoformat()
+            self.s.record(self.fixture(origin,target),str(i),self.issued(origin),"v1")
+            self.s.settle("TEST",{target:102},"2025-03-01")
+        future=self.fixture("2025-02-01","2025-02-02")
+        self.assertEqual(shadow_forecast(self.s,future,"early",self.issued("2025-01-02"),"v1"),[])
+        shadow=shadow_forecast(self.s,future,"shadow",self.issued("2025-02-01"),"v1")
+        self.assertEqual(len(shadow),1)
+        self.assertAlmostEqual(sum(shadow[0]["weights"].values()),1)
+        self.assertEqual(shadow_forecast(self.s,future,"duplicate",self.issued("2025-02-01"),"v1"),[])
+        row=next(r for r in self.s.overview(horizon=1,version="v1")["recent"] if r["model"]==SHADOW_MODEL)
+        self.assertEqual(row["policy"]["policy_version"],SHADOW_MODEL)
+        self.s.settle("TEST",{"2025-02-02":102},"2025-02-03")
+        self.assertEqual(self.s.overview(horizon=1,version="v1")["performance"]["shadow_performance"]["cases"],1)
     def test_filter_and_persistence(self):
         self.s.record(self.fixture(),"one",self.issued(),"v1")
         other=Store(self.s.path,dsn="")

@@ -10,3 +10,11 @@ CREATE TABLE IF NOT EXISTS public.finsight_cortex_forecasts (
 );
 ALTER TABLE public.finsight_cortex_forecasts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.finsight_cortex_forecasts FROM anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS public.finsight_cortex_policies (
+ symbol TEXT NOT NULL, engine_version TEXT NOT NULL, origin_date TEXT NOT NULL,
+ target_date TEXT NOT NULL, horizon INTEGER NOT NULL, policy_json TEXT NOT NULL,
+ PRIMARY KEY(symbol,engine_version,origin_date,target_date,horizon)
+);
+ALTER TABLE public.finsight_cortex_policies ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.finsight_cortex_policies FROM anon, authenticated;

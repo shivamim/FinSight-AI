@@ -62,4 +62,4 @@ The backend creates the ledger table if its database role has permission. Use a 
 
 Generate All & Compare forecasts, navigate to Cortex, load the ledger, select a stored symbol and click Evaluate past outcomes after target dates pass. New forecasts also settle earlier exact-date records using returned history. Unresolved holiday dates are not mapped to other dates. There is no background scheduler; refreshing is manual or opportunistic on subsequent forecasts.
 
-No forecasts are backfilled from known outcomes. Recommendations are advisory, not automatically applied to neural models. Supabase connectivity and real NSE refresh must be tested in your deployment.
+No forecasts are backfilled from known outcomes. Recommendations are advisory, not automatically applied to neural models. An eligible experimental shadow ensemble is tracked separately with its immutable policy snapshot; no neural model output is replaced. Supabase connectivity and real NSE refresh must be tested in your deployment.

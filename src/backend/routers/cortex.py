@@ -48,8 +48,8 @@ def refresh(symbol:str,x_research_token:str|None=Header(None)):
         # Read exact dated raw closes directly; do not invoke training or shared preprocessing globals.
         from nselib import capital_market
         import pandas as pd
-        first=date.fromisoformat(targets[0])
-        last=min(date.fromisoformat(targets[-1]),first+timedelta(days=90),date.fromisoformat(today())-timedelta(days=1))
+        last=min(date.fromisoformat(max(targets)),date.fromisoformat(today())-timedelta(days=1))
+        first=max(date.fromisoformat(min(targets)),last-timedelta(days=90))
         raw=capital_market.price_volume_and_deliverable_position_data(symbol=symbol,from_date=first.strftime("%d-%m-%Y"),to_date=last.strftime("%d-%m-%Y"))
         actuals={}
         if raw is not None and not raw.empty:
@@ -58,7 +58,7 @@ def refresh(symbol:str,x_research_token:str|None=Header(None)):
                 if pd.notna(d):
                     actuals[d.strftime("%Y-%m-%d")]=row["ClosePrice"]
         n=s.settle(symbol,actuals)
-        return {"settled":n,"message":"Matched exact historical dates only. Non-trading dates and missing data remain unresolved."}
+        return {"settled":n,"message":"Matched exact historical dates within the latest 90-day window. Older missing dates and non-trading dates may remain unresolved."}
     except HTTPException:
         raise
     except Exception:

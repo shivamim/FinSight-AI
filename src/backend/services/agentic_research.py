@@ -109,7 +109,7 @@ def run_research(result,question="",progress=lambda _:None,complete=ask_groq):
         from src.backend.services.cortex import store
         history=store().overview(result.get("symbol"),(result.get("regime") or {}).get("regime"),5)
         data["E5"]={"performance":history["performance"],"engine_version":history["engine_version"],
-                    "scope":"Five-session prospective outcomes, same symbol and regime; advisory only."}
+                    "scope":"Five-session prospective outcomes, same symbol and regime; advisory only.","current_shadow_forecasts":(result.get("cortex") or {}).get("shadow_forecasts",[])}
     except Exception:
         data["E5"]={"scope":"Cortex history unavailable; do not infer model reliability."}
     question=question.strip()[:400]

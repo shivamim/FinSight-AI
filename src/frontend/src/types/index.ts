@@ -74,7 +74,10 @@ export interface CacheListResponse {
 
 // ── Forecast result shapes ────────────────────────────────────────────────────
 
+export interface CortexCapture { status:string; inserted:number; settled:number; storage?:string; shadow_forecasts?:{horizon:number;target_date:string;close:number;weights:Record<string,number>;distinct_paired_dates:number;recorded:boolean}[] }
+
 export interface SingleForecastResult {
+  cortex?: CortexCapture
   symbol:       string
   company_name: string
   algorithm:    string
@@ -89,6 +92,7 @@ export interface SingleForecastResult {
 }
 
 export interface AllForecastResult {
+  cortex?: CortexCapture
   symbol:         string
   company_name:   string
   algorithm:      'all'
