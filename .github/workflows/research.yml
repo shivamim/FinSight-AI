@@ -1,0 +1,22 @@
+name: Research unit tests
+on:
+  push:
+    paths:
+      - 'src/backend/services/agentic_research.py'
+      - 'src/backend/routers/research.py'
+      - 'test/test_agentic_research.py'
+      - '.github/workflows/research.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s test -p test_agentic_research.py
+      - run: python -m py_compile src/backend/routers/research.py src/backend/main.py
