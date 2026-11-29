@@ -9,7 +9,15 @@ from pydantic import BaseModel
 from src.backend.services.job_manager import job_manager
 from src.backend.services.nse_service import run_single_forecast, run_all_forecast
 
+from src.backend.services.cortex import capture
+
 router = APIRouter()
+
+
+def tracked_forecast(job, func, *args):
+    result = func(job, *args)
+    result['cortex'] = capture(result, job.job_id)
+    return result
 
 
 class ForecastRequest(BaseModel):
@@ -31,6 +39,7 @@ def start_forecast(req: ForecastRequest):
 
     if algorithm == "all":
         job_id = job_manager.submit(
+            tracked_forecast,
             run_all_forecast,
             symbol,
             req.force_retrain,
@@ -38,6 +47,7 @@ def start_forecast(req: ForecastRequest):
         )
     else:
         job_id = job_manager.submit(
+            tracked_forecast,
             run_single_forecast,
             symbol,
             algorithm,

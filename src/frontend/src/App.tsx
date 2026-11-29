@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Navbar, { type Page } from './components/Navbar'
 import Home    from './pages/Home'
 import CacheDashboard from './pages/CacheDashboard'
+import Cortex from './pages/Cortex'
 import { Toaster } from 'react-hot-toast'
 import { useTheme } from './hooks/useTheme'
 import OfflineBanner from './components/OfflineBanner'
@@ -26,6 +27,7 @@ export default function App() {
       <ErrorBoundary label="The application hit an unexpected error. Please refresh the page.">
         <div hidden={page !== 'home'}><Home /></div>
         {page === 'cache' && <CacheDashboard />}
+        {page === 'cortex' && <Cortex />}
       </ErrorBoundary>
     </div>
   )

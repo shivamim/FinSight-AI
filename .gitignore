@@ -228,3 +228,6 @@ dist/
 
 # Misc local scratch scripts
 models/test_nselib.py
+
+# Cortex local prediction ledger
+data/cortex.sqlite3*

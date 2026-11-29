@@ -1,7 +1,7 @@
 import ThemeToggle from './ThemeToggle'
 import type { Theme } from '../hooks/useTheme'
-import { Database, LineChart } from 'lucide-react'
-export type Page = 'home' | 'cache'
+import { Database, LineChart, BrainCircuit } from 'lucide-react'
+export type Page = 'home' | 'cache' | 'cortex'
 interface Props { theme: Theme; onToggleTheme: () => void; page: Page; onNavigate: (page: Page) => void }
 export default function Navbar({ theme, onToggleTheme, page, onNavigate }: Props) {
   return <header className="fs-nav">
@@ -12,6 +12,7 @@ export default function Navbar({ theme, onToggleTheme, page, onNavigate }: Props
       </button>
       <nav className="fs-nav-links" aria-label="Workspace">
         <button aria-current={page === 'home' ? 'page' : undefined} className={page === 'home' ? 'active' : ''} onClick={() => onNavigate('home')}><LineChart size={16}/> <span>Research terminal</span></button>
+        <button aria-current={page === 'cortex' ? 'page' : undefined} className={page === 'cortex' ? 'active' : ''} onClick={() => onNavigate('cortex')}><BrainCircuit size={16}/> <span>Cortex</span></button>
         <button aria-current={page === 'cache' ? 'page' : undefined} className={page === 'cache' ? 'active' : ''} onClick={() => onNavigate('cache')}><Database size={16}/> <span>Model vault</span></button>
       </nav>
       <div className="fs-nav-end"><span className="fs-market-tag"><span className="fs-dot"/> NSE / INDIA</span><ThemeToggle theme={theme} onToggle={onToggleTheme}/></div>

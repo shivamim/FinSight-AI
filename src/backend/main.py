@@ -12,7 +12,7 @@ if ROOT_DIR not in sys.path:
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.backend.routers import forecast, analysis, data, cache, research
+from src.backend.routers import forecast, analysis, data, cache, research, cortex
 
 
 app = FastAPI(
@@ -34,6 +34,7 @@ app.include_router(analysis.router, prefix="/api", tags=["Analysis"])
 app.include_router(data.router,     prefix="/api", tags=["Data"])
 app.include_router(cache.router,    prefix="/api", tags=["Model Cache"])
 app.include_router(research.router, prefix="/api", tags=["Agentic Research"])
+app.include_router(cortex.router, prefix="/api", tags=["Cortex"])
 
 
 @app.get("/")
