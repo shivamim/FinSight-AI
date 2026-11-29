@@ -10,6 +10,7 @@ from datetime import datetime, date, timedelta, timezone
 
 MODELS=("lstm","bilstm","gru","cnn_lstm")
 MIN_CASES=20
+SHADOW_MODEL='cortex_ensemble_v1'
 IST=timezone(timedelta(hours=5,minutes=30))
 ROOT=Path(__file__).resolve().parents[3]
 
@@ -78,7 +79,7 @@ class Store:
             conn.close()
     def query(self,conn,sql,params=()):
         return conn.execute(sql.replace("?","%s") if self.dsn else sql,params)
-    def record(self,result,job_id,issued=None,version=None):
+    def record(self,result,job_id,issued=None,version=None,allow_shadow=False):
         issued=issued or datetime.now(timezone.utc)
         issue_day=issued.astimezone(IST).date().isoformat()
         version=version or engine_version()
@@ -98,7 +99,7 @@ class Store:
         models=result.get("algo_forecasts") if algo=="all" else {algo:result.get("forecast")}
         rows=[]
         for name,days in (models or {}).items():
-            if name not in MODELS:
+            if name not in MODELS and not (allow_shadow and name==SHADOW_MODEL):
                 continue
             for h,d in enumerate(days or [],1):
                 target=iso(d.get("date"))
@@ -177,12 +178,21 @@ def rank(rows):
             mae=statistics.mean(errors);base=statistics.mean(baseline)
             scores.append({"model":m,"cases":len(errors),"distinct_dates":dates,"normalized_mae_pct":round(mae,5),
                 "baseline_mae_pct":round(base,5),"directional_accuracy_pct":round(statistics.mean(direction)*100,2),
-                "skill_vs_naive_pct":round((1-mae/base)*100,2) if base>0 else None})
+                "skill_vs_naive_pct":round((1-mae/base)*100,2) if base>0 else None,
+                "empirical_p90_abs_error_pct":round(sorted(errors)[max(0,math.ceil(.9*len(errors))-1)],5) if dates>=MIN_CASES else None})
     scores.sort(key=lambda r:r["normalized_mae_pct"])
     best=scores[0] if scores else None
     eligible=dates>=MIN_CASES and best is not None and best["skill_vs_naive_pct"] is not None and best["skill_vs_naive_pct"]>0
     # An advisory selection, not a claim of validated future improvement or automatic retraining.
+    positive=[s for s in scores if s["skill_vs_naive_pct"] is not None and s["skill_vs_naive_pct"]>0]
+    inverse={s["model"]:1/max(s["normalized_mae_pct"],.05) for s in positive} if eligible else {}
+    denom=sum(inverse.values())
+    weights={m:round(v/denom,8) for m,v in inverse.items()} if denom else {}
+    shadow=[r for r in rows if r["model"]==SHADOW_MODEL and r["actual_close"] is not None]
+    shadow_mae=[abs(r["predicted_close"]-r["actual_close"])/r["origin_close"]*100 for r in shadow]
+    shadow_base=[abs(r["origin_close"]-r["actual_close"])/r["origin_close"]*100 for r in shadow]
     return {"scores":scores,"paired_cases":len(common),"distinct_dates":dates,"minimum_dates":MIN_CASES,
+            "shadow_weights":weights,"shadow_performance":{"cases":len(shadow),"normalized_mae_pct":round(statistics.mean(shadow_mae),5) if shadow_mae else None,"baseline_mae_pct":round(statistics.mean(shadow_base),5) if shadow_base else None},
             "preferred_model":best["model"] if eligible else None,
             "reason":"Lowest paired normalized error and positive skill versus last-close baseline; advisory only." if eligible else
                      "Insufficient distinct paired dates or no positive skill versus the last-close baseline.",
@@ -191,14 +201,56 @@ def rank(rows):
 def store():
     return Store()
 
+def shadow_forecast(s,result,job_id,issued,version):
+    """Generate a separately tracked closing-price blend from only settled historical evidence."""
+    if result.get("algorithm")!="all":
+        return []
+    symbol=str(result.get("symbol","")).upper()
+    regime=str((result.get("regime") or {}).get("regime","UNKNOWN")).upper()
+    if regime not in ("BULL","BEAR","SIDEWAYS"):
+        return []
+    models=result.get("algo_forecasts") or {}
+    if not all(m in models for m in MODELS):
+        return []
+    output=[]
+    for index in range(min(5,min(len(models[m]) for m in MODELS))):
+        horizon=index+1
+        p=s.overview(symbol,regime,horizon,version)["performance"]
+        weights=p["shadow_weights"]
+        if not weights:
+            continue
+        days=[models[m][index] for m in MODELS]
+        targets={iso(d.get("date")) for d in days}
+        if len(targets)!=1 or None in targets:
+            continue
+        target=next(iter(targets))
+        if target<=issued.astimezone(IST).date().isoformat():
+            continue
+        values={m:number(models[m][index].get("close")) for m in weights}
+        if any(v is None for v in values.values()):
+            continue
+        close=round(sum(values[m]*w for m,w in weights.items())/sum(weights.values()),2)
+        # Preserve the original horizon index when recording sparse eligible horizons.
+        synthetic={**result,"algorithm":SHADOW_MODEL,"forecast":[{}]*index+[{"date":target,"close":close}]}
+        inserted=s.record(synthetic,job_id,issued,version,allow_shadow=True)
+        output.append({"horizon":horizon,"target_date":target,"close":close,"weights":weights,
+                       "distinct_paired_dates":p["distinct_dates"],"recorded":bool(inserted)})
+    return output
+
 def capture(result,job_id):
     """Persistence must never prevent the original forecast from being returned."""
     try:
         s=store()
-        inserted=s.record(result,job_id)
+        issued=datetime.now(timezone.utc)
+        version=engine_version()
+        inserted=s.record(result,job_id,issued,version)
         # Newly returned historical data can settle earlier predictions on matching completed dates.
         symbol=str(result.get("symbol","")).upper()
         settled=s.settle(symbol,{r.get("date"):r.get("close") for r in result.get("historical") or []})
-        return {"status":"recorded" if inserted else "no_new_eligible_targets","inserted":inserted,"settled":settled,"storage":s.storage}
+        try:
+            shadow=shadow_forecast(s,result,job_id,issued,version)
+        except Exception:
+            shadow=[]
+        return {"status":"recorded" if inserted else "no_new_eligible_targets","inserted":inserted,"settled":settled,"storage":s.storage,"shadow_forecasts":shadow}
     except Exception:
         return {"status":"unavailable","inserted":0,"settled":0}
