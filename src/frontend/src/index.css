@@ -56,3 +56,5 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .fs-agent-summary{border-top:2px solid var(--accent)!important}
 .fs-agent-source{border-top:1px solid var(--line);padding:12px 0;font-size:12px;color:var(--muted)}.fs-agent-source summary{cursor:pointer;color:var(--accent)}.fs-agent-source pre{max-height:280px;overflow:auto;padding:12px;background:var(--panel2);font-size:11px;margin-top:10px}
 @media(max-width:1000px){.fs-agent-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.fs-agent-hero{padding:15px}.fs-agent-pipeline{grid-template-columns:1fr}}
+
+@media(max-width:760px){.fs-nav-links{overflow-x:auto}.fs-nav-links button{flex-shrink:0}}

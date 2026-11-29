@@ -207,7 +207,7 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# ── NSE-Neuron model weight cache ────────────────────────────────────────────
+# ── FinSight AI model weight cache ────────────────────────────────────────────
 # Trained Keras weights + scalers are large binary artifacts regenerated on
 # demand; never commit them.
 saved_models/

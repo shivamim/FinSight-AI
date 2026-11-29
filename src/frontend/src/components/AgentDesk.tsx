@@ -5,7 +5,7 @@ type Report = {symbol:string;model:string;generated_at:string;question:string;st
 type Job = {status:'pending'|'running'|'done'|'error';progress:string;result:Report|null;error:string|null}
 type Config = {configured:boolean;requires_token:boolean;model:string}
 const roles=[['Forecast strategist','Price path & classifier signals'],['Technical analyst','Indicators & market structure'],['Quantitative reviewer','Model disagreement & error'],['Risk officer','Volatility, drawdown & limitations'],['Research supervisor','Consensus & conflicting evidence']]
-const sources=[['E1','Historical market data and regime'],['E2','Neural forecast and classifier results'],['E3','Derived risk and model disagreement'],['E4','Data gaps and limitations']]
+const sources=[['E1','Historical market data and regime'],['E2','Neural forecast and classifier results'],['E3','Derived risk and model disagreement'],['E4','Data gaps and limitations'],['E5','Cortex prospective model reliability']]
 function message(e:unknown){const detail=(e as {response?:{data?:{detail?:unknown}}})?.response?.data?.detail;return typeof detail==='string'?detail:'Research service unavailable. Check the backend and try again.'}
 
 export default function AgentDesk({forecastId}:{forecastId:string|null}){

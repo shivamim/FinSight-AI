@@ -286,3 +286,11 @@ Intelligence for better market research.
 ## Agentic research council
 
 Four Groq-backed specialist agents (forecast, technical, quantitative and risk) independently interpret completed server-side forecast evidence, followed by a supervisor. The UI supports research questions, progress, individual findings, synthesis and JSON export with evidence. Set `GROQ_API_KEY` on the backend; `GROQ_MODEL` optionally overrides `openai/gpt-oss-20b`. Render also requires `RESEARCH_ACCESS_TOKEN`. Run a forecast and select **AI council**. No live news or fundamental data is connected. Jobs are in-memory, expire after 30 minutes, and are limited to one active research job. See [deployment guide](DEPLOYMENT.md). Endpoints: GET /api/research/status, POST /api/research/jobs, GET /api/research/jobs/{job_id}.
+
+## FinSight Cortex
+
+Cortex records eligible predictions before their target date and stores the first forecast for each stock, model, engine version, origin, target and horizon. It evaluates observed NSE closes by exact date, compares the four models on common cases, and measures normalized MAE, directional accuracy and skill against the last-close baseline. A historical advisory model preference is available only after 20 distinct paired target dates and positive skill versus the baseline. The AI Council receives these scores as evidence [E5].
+
+The Cortex page provides filtering by instrument, market regime and horizon, outcome refresh, scorecard and recent audit export. Forecasts are recorded automatically by the web API; future dates and absent trading-day outcomes are never scored. The CLI is unchanged. Existing model weights and forecast mathematics remain unchanged. No automatic retraining, calibrated prediction interval or demonstrated adaptive ensemble performance is claimed.
+
+Local storage defaults to SQLite. Set `CORTEX_DATABASE_URL` to a PostgreSQL connection string for durable storage, including Supabase. See [deployment guide](DEPLOYMENT.md). Scores start empty and accumulate only from real, prospective predictions.

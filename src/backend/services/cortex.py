@@ -67,6 +67,8 @@ class Store:
             conn=sqlite3.connect(self.path,timeout=15)
         try:
             conn.execute(SCHEMA)
+            if self.dsn:
+                conn.execute('ALTER TABLE finsight_cortex_forecasts ENABLE ROW LEVEL SECURITY')
             yield conn
             conn.commit()
         except Exception:

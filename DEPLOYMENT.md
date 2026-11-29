@@ -48,3 +48,18 @@ $env:GROQ_MODEL = "openai/gpt-oss-20b"
 ```
 
 On Render configure GROQ_API_KEY, GROQ_MODEL and a strong RESEARCH_ACCESS_TOKEN in backend Environment settings. Authorized testers enter the access token in the AI council. Never put these secrets in VITE_ variables or Git. Forecast evidence and optional research questions are sent to Groq. Provider limits vary. Research tokens and the single-job limit are temporary safeguards, not full production authentication or per-user quotas. The training/cache endpoints still require production access controls. Verify live Groq requests, partial failures and evidence correctness before public deployment.
+
+## Cortex persistent forecast memory
+
+SQLite is used locally by default (`data/cortex.sqlite3`). The database is created on first use; never commit this file. On Render's ephemeral filesystem, the ledger is not durable.
+
+For Supabase, create a project and use its PostgreSQL connection string (session pooler if direct IPv6 connectivity is unavailable). Add the following backend environment variables on Render:
+
+- `CORTEX_DATABASE_URL`: PostgreSQL connection URI with SSL required (`sslmode=require`); keep it secret.
+- `RESEARCH_ACCESS_TOKEN`: strong secret for authorized testers.
+
+The backend creates the ledger table if its database role has permission. Use a dedicated database role with minimal privileges and do not expose the table through a public Supabase API. If using Supabase's public schema, enable row-level security on the table and grant no access to anon/authenticated roles; the backend connects directly to PostgreSQL. See the optional SQL migration in `supabase/cortex.sql`.
+
+Generate All & Compare forecasts, navigate to Cortex, load the ledger, select a stored symbol and click Evaluate past outcomes after target dates pass. New forecasts also settle earlier exact-date records using returned history. Unresolved holiday dates are not mapped to other dates. There is no background scheduler; refreshing is manual or opportunistic on subsequent forecasts.
+
+No forecasts are backfilled from known outcomes. Recommendations are advisory, not automatically applied to neural models. Supabase connectivity and real NSE refresh must be tested in your deployment.

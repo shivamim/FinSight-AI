@@ -1,6 +1,6 @@
 """
 test/conftest.py
-Shared pytest fixtures + import-path bootstrap for the NSE-Neuron test suite.
+Shared pytest fixtures + import-path bootstrap for the FinSight AI test suite.
 
 The tests are deliberately dependency-light: nothing here touches the network,
 the NSE API, or TensorFlow unless a test explicitly opts in. That keeps

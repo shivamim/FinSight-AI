@@ -1,5 +1,5 @@
 """
-Configuration file for NSE-Neuron project
+Configuration file for FinSight AI project
 Contains all hyperparameters, thresholds, and settings used across models
 """
 # ══════════════════════════════════════════════════════════════════════════════

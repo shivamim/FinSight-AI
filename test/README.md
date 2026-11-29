@@ -1,6 +1,6 @@
 # Tests
 
-Automated test suite for NSE-Neuron.
+Automated test suite for FinSight AI.
 
 ## Run
 

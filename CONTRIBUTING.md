@@ -129,7 +129,6 @@ FinSight-AI/
 │   └── ploting.py           # Candlestick + forecast plots
 ├── data/raw/                # Cached CSV files
 ├── saved_models/            # Saved model weights
-└── images/                  # Screenshots and logo
 ```
 
 ---
@@ -246,7 +245,6 @@ Some areas where contributions are especially welcome:
 - 💬 Open a **Discussion** for questions or ideas
 - 🔗 Share your results with the community
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sujitnayakwadi/)
 
 ---
 

@@ -1,7 +1,7 @@
 """
 services/nse_service.py
 ━━━━━━━━━━━━━━━━━━━━━━━
-Wraps all existing NSE-Neuron model / utility functions and exposes
+Wraps all existing FinSight AI model / utility functions and exposes
 clean dict-based results suitable for the REST API.
 """
 import sys, os
