@@ -1,0 +1,32 @@
+name: Backend container smoke test
+on:
+  push:
+    paths:
+      - 'Dockerfile'
+      - 'requirements.txt'
+      - 'src/backend/**'
+      - 'models/**'
+      - 'utils/**'
+      - 'config.py'
+      - '.github/workflows/backend-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t finsight-smoke .
+      - name: Verify all model imports
+        run: docker run --rm finsight-smoke python -c "import models.lstm, models.bilstm, models.gru, models.cnn_lstm, models.classifiers.lstm, models.classifiers.bilstm, models.classifiers.gru, models.classifiers.cnn_lstm"
+      - name: Verify API startup without TensorFlow
+        run: docker run --rm finsight-smoke python -c "import sys; from src.backend.main import app; assert 'tensorflow' not in sys.modules; assert any(r.path == '/health' for r in app.routes)"
+      - name: Check actual health endpoint
+        run: |
+          docker run -d --name finsight-test -p 127.0.0.1:8000:8000 -e RENDER=true -e RESEARCH_ACCESS_TOKEN=ci-test-token finsight-smoke
+          trap 'docker logs finsight-test; docker rm -f finsight-test' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/models/cached)" = 401
+          curl --fail -H 'X-Research-Token: ci-test-token' http://127.0.0.1:8000/api/access/check

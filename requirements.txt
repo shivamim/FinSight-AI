@@ -9,3 +9,4 @@ seaborn
 nselib
 mplfinance
 TA-Lib
+yfinance

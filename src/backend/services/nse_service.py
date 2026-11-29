@@ -12,6 +12,7 @@ if ROOT_DIR not in sys.path:
 import numpy as np
 import pandas as pd
 from datetime import date
+from importlib import import_module
 
 import config
 from utils.data_fetcher import _load_or_fetch
@@ -20,30 +21,22 @@ from utils.regime_detector import detect_regime, apply_regime_confidence
 from utils.pattern_detector import detect_patterns, combine_regime_patterns
 from utils import model_registry
 
-from models.lstm      import lstm
-from models.bilstm    import bilstm
-from models.gru       import gru
-from models.cnn_lstm  import cnn_lstm
-from models.classifiers.lstm     import lstm_classifier
-from models.classifiers.bilstm   import bilstm_classifier
-from models.classifiers.gru      import gru_classifier
-from models.classifiers.cnn_lstm import cnn_lstm_classifier
+# Keep TensorFlow out of the web-server startup path. Load model modules only
+# when a forecast actually needs them; symbol search, health and Cortex do not.
+def _lazy_model(module_name, function_name):
+    def call(*args, **kwargs):
+        return getattr(import_module(module_name), function_name)(*args, **kwargs)
+    return call
 
-
-# ── helpers ───────────────────────────────────────────────────────────────────
 
 ALGO_FUNCS = {
-    "lstm":     lstm,
-    "bilstm":   bilstm,
-    "gru":      gru,
-    "cnn_lstm": cnn_lstm,
+    name: _lazy_model("models." + name, name)
+    for name in ("lstm", "bilstm", "gru", "cnn_lstm")
 }
 
 CLASSIFIER_FUNCS = {
-    "lstm":     lstm_classifier,
-    "bilstm":   bilstm_classifier,
-    "gru":      gru_classifier,
-    "cnn_lstm": cnn_lstm_classifier,
+    name: _lazy_model("models.classifiers." + name, name + "_classifier")
+    for name in ("lstm", "bilstm", "gru", "cnn_lstm")
 }
 
 ALGO_DISPLAY = {
