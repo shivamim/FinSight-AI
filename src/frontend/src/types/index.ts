@@ -74,10 +74,14 @@ export interface CacheListResponse {
 
 // ── Forecast result shapes ────────────────────────────────────────────────────
 
+export interface OfflineArtifact { trained_at:string; training_data_end:string; artifact_id:string; n_rows:number; rmse_scope:string }
+
 export interface CortexCapture { status:string; inserted:number; settled:number; storage?:string; shadow_forecasts?:{horizon:number;target_date:string;close:number;weights:Record<string,number>;distinct_paired_dates:number;recorded:boolean}[] }
 
 export interface SingleForecastResult {
   cortex?: CortexCapture
+  serving_mode?: 'onnx' | 'training'
+  artifacts?: Record<string, OfflineArtifact>
   symbol:       string
   company_name: string
   algorithm:    string

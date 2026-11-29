@@ -479,15 +479,17 @@ The broader forecasting test suite is available in [test/README.md](test/README.
 
 ## Deployment
 
+Cloud inference requires a parity-verified ONNX bundle for every supported symbol/model pair. Train offline with `requirements-export.txt`, then upload the ZIP to private Supabase Storage. Unsupported or stale artifacts fail explicitly; the service never trains on request. See [offline model publishing](ONNX_DEPLOYMENT.md).
+
 | Service | Role | Configuration |
 | --- | --- | --- |
 | Vercel | Frontend hosting | Root directory `src/frontend`, Vite build, output `dist` |
-| Render | FastAPI and TensorFlow | Root Dockerfile, health check `/health`, backend environment secrets |
+| Render | FastAPI and ONNX Runtime CPU | Root Dockerfile, health check `/health`, backend environment secrets |
 | Supabase | Durable Cortex ledger | Optional PostgreSQL connection with SSL and restricted database permissions |
 
 Follow the [deployment guide](DEPLOYMENT.md) and optional [database migration](supabase/cortex.sql).
 
-The repository contains deployment configuration, not an already deployed production service. TensorFlow training may exceed low-memory hosting plans; model artifact cache and in-memory jobs are not made durable by the Cortex database. The private beta uses a shared token, bounded forecast queue and process-level rate limits. Public multi-user deployment still requires individual authentication, quotas and ownership controls.
+The controlled beta has been hosted on Render and Vercel; the ONNX migration still requires real trained artifacts and end-to-end verification. The Dockerfile installs serving dependencies only, not TensorFlow. Training and model conversion are performed offline. In-memory jobs are not made durable by the Cortex database. The private beta uses a shared token, bounded forecast queue and process-level rate limits. Public multi-user deployment still requires individual authentication, quotas and ownership controls.
 
 ## Research Boundaries
 

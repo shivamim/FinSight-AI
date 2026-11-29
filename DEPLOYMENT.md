@@ -2,7 +2,7 @@
 
 ## Status
 
-The repository contains a Vite/React frontend and a FastAPI/TensorFlow backend. Deployment configuration is provided, but a successful cloud build and end-to-end forecast have not yet been verified. No hosted service has been created.
+The controlled beta has been hosted on Render and Vercel. The backend now uses an inference-only Docker image with ONNX Runtime, while TensorFlow training happens offline. The updated deployment and real model bundles still require end-to-end verification.
 
 ## Frontend (Vercel)
 
@@ -17,14 +17,14 @@ The repository contains a Vite/React frontend and a FastAPI/TensorFlow backend. 
 1. Create a Docker web service from the repository root.
 2. Use the root Dockerfile and set the health check path to `/health`.
 3. Set `CORS_ORIGINS` to the exact Vercel frontend origin (comma-separated for multiple origins).
-4. Select a service with sufficient memory to load TensorFlow and train the existing models. Start with a private test deployment. The lowest-memory free instance may fail during model loading or training.
+4. The Docker image excludes TensorFlow. Configure private model storage and publish validated artifacts as described in [ONNX_DEPLOYMENT.md](ONNX_DEPLOYMENT.md). Start with one instrument and one model. The lowest-memory free instance still requires profiling under actual ONNX inference.
 5. Confirm that `/health` and `/docs` respond before generating a forecast.
 
-A shared beta token now protects API routes, including forecast training and cache mutation; requests are globally rate limited per process and the forecast queue is bounded. This is a controlled single-team beta, not per-user production authentication. Set RESEARCH_ACCESS_TOKEN before deployment. Do not put secrets into frontend VITE_ variables.
+A shared beta token now protects API routes, including forecast submission and cache mutation; requests are globally rate limited per process and the forecast queue is bounded. This is a controlled single-team beta, not per-user production authentication. Set RESEARCH_ACCESS_TOKEN before deployment. Do not put secrets into frontend VITE_ variables.
 
 ## Persistence
 
-Model weights and job state remain local to the existing backend. Ephemeral cloud instances may lose both during restarts. Supabase is not connected yet; its Cortex ledger is separate from the model artifact cache and in-memory jobs.
+ONNX model bundles can be retrieved from private Supabase Storage; in-memory job state remains ephemeral. Supabase is not connected yet; its Cortex ledger is separate from the model artifact cache and in-memory jobs.
 
 ## Acceptance checks
 
