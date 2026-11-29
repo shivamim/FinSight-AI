@@ -96,6 +96,8 @@ export interface SingleForecastResult {
 }
 
 export interface AllForecastResult {
+  serving_mode?: 'onnx' | 'training'
+  artifacts?: Record<string, OfflineArtifact>
   cortex?: CortexCapture
   symbol:         string
   company_name:   string
