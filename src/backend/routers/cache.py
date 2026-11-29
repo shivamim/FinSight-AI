@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 
 from utils import model_registry
 import config
+from src.backend.services.onnx_inference import inference_only
 
 router = APIRouter()
 
@@ -21,7 +22,7 @@ router = APIRouter()
 def list_cached():
     entries = model_registry.list_cached()
     return {
-        "enabled":       config.ENABLE_MODEL_CACHE,
+        "enabled":       config.ENABLE_MODEL_CACHE and not inference_only(),
         "max_stale_days": config.CACHE_MAX_STALE_DAYS,
         "max_age_days":   config.CACHE_MAX_AGE_DAYS,
         "count":         len(entries),
@@ -39,6 +40,8 @@ def list_cached_for_symbol(symbol: str):
 
 @router.delete("/models/cached/{symbol}")
 def delete_symbol(symbol: str):
+    if inference_only():
+        raise HTTPException(409,'Cloud model bundles are managed offline.')
     removed = model_registry.delete(symbol)
     if removed == 0:
         raise HTTPException(status_code=404, detail=f"No cached models for {symbol}")
@@ -55,6 +58,8 @@ def delete_one(symbol: str, model_name: str):
 
 @router.post("/models/cached/purge")
 def purge():
+    if inference_only():
+        raise HTTPException(409,'Cloud model bundles are managed offline.')
     removed = model_registry.purge_expired()
     return {"purged": removed, "max_age_days": config.CACHE_MAX_AGE_DAYS}
 

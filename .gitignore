@@ -231,3 +231,7 @@ models/test_nselib.py
 
 # Cortex local prediction ledger
 data/cortex.sqlite3*
+
+# Offline model exports
+onnx_artifacts/
+.venv-export/

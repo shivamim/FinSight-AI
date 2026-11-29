@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from datetime import date
 from importlib import import_module
+from src.backend.services import onnx_inference
 
 import config
 from utils.data_fetcher import _load_or_fetch
@@ -193,6 +194,16 @@ def run_single_forecast(job, symbol: str, algorithm: str, force_retrain: bool = 
         f"Retraining {ALGO_DISPLAY[algorithm]} model…" if force_retrain
         else f"Loading / training {ALGO_DISPLAY[algorithm]} model…"
     )
+    if onnx_inference.inference_only():
+        job.progress = f'Running offline-trained {ALGO_DISPLAY[algorithm]} with ONNX CPU…'
+        pred, rmse_val, signals, artifact = onnx_inference.serve(df,symbol,algorithm)
+        regime=detect_regime(df)
+        if regime['sufficient_data'] and signals:
+            signals=apply_regime_confidence(signals,regime)
+        return {'symbol':symbol,'company_name':details['scheme_name'],'algorithm':algorithm,'display_name':ALGO_DISPLAY[algorithm],
+                'forecast':_build_forecast_days(pred,signals,hist_df),'rmse':round(rmse_val,6),'regime':_regime_to_dict(regime),
+                'historical':_historical_ohlc(hist_df),'cache_status':'fresh','cache_label':'Offline-trained ONNX weights · snapshot RMSE',
+                'cache_info':artifact,'serving_mode':'onnx','artifacts':{algorithm:artifact}}
     pred, rmse, model_obj = ALGO_FUNCS[algorithm](
         df, symbol=symbol, force_retrain=force_retrain, return_model=True
     )
@@ -233,9 +244,19 @@ def run_all_forecast(job, symbol: str, force_retrain: bool = False) -> dict:
     all_preds    = {}
     all_rmse     = {}
     all_cache    = {}
+    artifacts = {}
+    offline=onnx_inference.inference_only()
 
     for algo in algos:
         job.progress = f"{'Retraining' if force_retrain else 'Loading / training'} {ALGO_DISPLAY[algo]}…"
+        if offline:
+            job.progress=f'Running offline-trained {ALGO_DISPLAY[algo]} with ONNX CPU…'
+            pred, rmse, _, artifact=onnx_inference.serve(df,symbol,algo,with_signals=False)
+            all_preds[algo]=pred.tolist()
+            all_rmse[algo]=round(rmse,6)
+            all_cache[algo]='fresh'
+            artifacts[algo]=artifact
+            continue
         pred, rmse, model_obj = ALGO_FUNCS[algo](
             df, symbol=symbol, force_retrain=force_retrain, return_model=True
         )
@@ -267,6 +288,8 @@ def run_all_forecast(job, symbol: str, force_retrain: bool = False) -> dict:
             })
         algo_forecasts[algo] = days
 
+    if offline and len({a['training_data_end'] for a in artifacts.values()})!=1:
+        raise ValueError('All & Compare requires artifacts trained through the same historical date.')
     best_algo = min(all_rmse, key=all_rmse.get)
 
     # Overall status: 'miss' if anything was trained, else 'warm'/'fresh'

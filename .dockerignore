@@ -9,3 +9,6 @@ saved_models
 images
 *.zip
 .pytest_cache
+
+onnx_artifacts
+.venv-export

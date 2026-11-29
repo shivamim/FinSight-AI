@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import ResearchBrief from '../components/ResearchBrief'
 import AgentDesk from '../components/AgentDesk'
 import MarketSnapshot from '../components/MarketSnapshot'
-import { startForecast, fetchRegimeAnalysis, deleteCachedModels } from '../api/client'
+import api, { startForecast, fetchRegimeAnalysis, deleteCachedModels } from '../api/client'
 import { useJob } from '../hooks/useJob'
 import { useRecentSymbols } from '../hooks/useRecentSymbols'
 import SymbolSearch       from '../components/SymbolSearch'
@@ -41,6 +41,8 @@ export default function Home() {
   const [regimeResult, setRegimeResult] = useState<RegimeAnalysisResult | null>(null)
   const [regimeLoading, setRegimeLoading] = useState(false)
   const [forceRetrain, setForceRetrain] = useState(false)
+  const [offline,setOffline]=useState<boolean|null>(null)
+  useEffect(()=>{api.get('/forecast/mode').then(r=>{setOffline(!!r.data.inference_only);if(r.data.inference_only)setForceRetrain(false)}).catch(()=>setOffline(null))},[])
   const [clearing, setClearing] = useState(false)
   const [autoRun, setAutoRun] = useState(() => localStorage.getItem(LS_AUTORUN) === '1')
   const [confirmClear, setConfirmClear] = useState(false)
@@ -85,7 +87,7 @@ export default function Home() {
     requestLock.current = true
     setStarting(true)
     try {
-      const id = await startForecast(sym, algorithm, forceRetrain)
+      const id = await startForecast(sym, algorithm, offline===false&&forceRetrain)
       setJobId(id)
       setTab('forecast')
       toast.success(
@@ -221,13 +223,14 @@ export default function Home() {
 
           <AlgorithmSelector value={algorithm} onChange={handleAlgorithmChange} disabled={isRunning || regimeLoading} />
 
+          {offline&&<div className="fs-research-card text-xs"><strong>Cloud inference mode</strong><p>Uses validated offline-trained weights. A model bundle must be published for the selected symbol and algorithm. RMSE is from the offline training snapshot.</p></div>}
           {/* Force retrain toggle */}
           <label className="flex items-start gap-2.5 cursor-pointer select-none group">
             <input
               type="checkbox"
               checked={forceRetrain}
               onChange={e => setForceRetrain(e.target.checked)}
-              disabled={isRunning || regimeLoading}
+              disabled={offline!==false || isRunning || regimeLoading}
               className="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800
                          text-teal-500 focus:ring-teal-500 focus:ring-offset-white dark:focus:ring-offset-slate-900
                          disabled:opacity-40 cursor-pointer"
@@ -290,7 +293,7 @@ export default function Home() {
 
           <button
             onClick={handleClearCache}
-            disabled={isRunning || regimeLoading || clearing || !symbol}
+            disabled={offline!==false || isRunning || regimeLoading || clearing || !symbol}
             className="w-full py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-red-500/40
                        hover:text-red-500 dark:hover:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed
                        text-xs font-medium text-slate-500 transition

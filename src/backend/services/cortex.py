@@ -26,6 +26,10 @@ def engine_version():
         if p.is_file():
             digest.update(p.relative_to(ROOT).as_posix().encode())
             digest.update(p.read_bytes())
+    if os.getenv("FINSIGHT_INFERENCE_ONLY","").lower() in ("1","true","yes") or os.getenv("RENDER"):
+        digest.update(b"onnx-serving-v1")
+        for p in (ROOT/"src/backend/services/onnx_inference.py",ROOT/"src/backend/services/indicator_features.py"):
+            digest.update(p.read_bytes())
     return digest.hexdigest()[:16]
 
 def number(x):

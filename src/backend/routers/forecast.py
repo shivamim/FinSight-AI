@@ -11,6 +11,7 @@ from src.backend.services.job_manager import job_manager, QueueFull
 from src.backend.services.nse_service import run_single_forecast, run_all_forecast
 
 from src.backend.services.cortex import capture
+from src.backend.services.onnx_inference import inference_only
 
 router = APIRouter()
 
@@ -27,6 +28,11 @@ class ForecastRequest(BaseModel):
     force_retrain: bool = False   # ignore cached weights and train from scratch
 
 
+@router.get("/forecast/mode")
+def forecast_mode():
+    return {"inference_only":inference_only()}
+
+
 @router.post("/forecast")
 def start_forecast(req: ForecastRequest):
     symbol    = req.symbol.upper().strip()
@@ -38,6 +44,9 @@ def start_forecast(req: ForecastRequest):
     valid = {"lstm", "bilstm", "gru", "cnn_lstm", "all"}
     if algorithm not in valid:
         raise HTTPException(status_code=400, detail=f"algorithm must be one of {valid}")
+
+    if inference_only() and req.force_retrain:
+        raise HTTPException(409, "Cloud training is disabled. Export updated models offline.")
 
     suffix = " (forced retrain)" if req.force_retrain else ""
 
